@@ -17,25 +17,27 @@ reach (GDPR). A small team runs it on Google Cloud, within a student budget.
 
 ```mermaid
 flowchart LR
-  subgraph Source["Source (Albert's Marketplace)"]
-    pg[(PostgreSQL<br/>marketplace)]
-    kafka[[Kafka<br/>clickstream]]
+  subgraph Source["Source: Albert's Marketplace"]
+    pg[("PostgreSQL<br/>marketplace")]
+    kafka[["Kafka<br/>clickstream"]]
   end
   subgraph Lake["Cloud Storage · gs://data-engineering-i2-group7 · europe-west1"]
-    bronze[("Bronze · built L02<br/>legacy_csv/TABLE/ingest_date=…<br/>postgres/STREAM/ingest_date=…<br/>clickstream/dt=…<br/>snappy Parquet · lifecycle 30/90/365 d<br/>read: group 7 + project viewers")]
+    bronze[("Bronze · built L02-L03<br/>legacy_csv/TABLE/ingest_date=…<br/>postgres/STREAM/ingest_date=…<br/>clickstream/dt=…<br/>snappy Parquet · lifecycle 30/90/365 d<br/>read: group 7 + project viewers")]
+    dlq[("bronze/_dlq<br/>rejected events")]
   end
-  subgraph WH["BigQuery (europe-west1)"]
-    silver[(Silver<br/>deduplicated, typed,<br/>no secrets)]
-    gold[(Gold<br/>marts: daily demand,<br/>revenue)]
+  subgraph WH["BigQuery · europe-west1"]
+    silver[("Silver<br/>deduplicated, typed, no secrets")]
+    gold[("Gold<br/>marts: daily demand, revenue")]
   end
-  csv[/Legacy CSV export<br/>27 files, 206 MB/] -. L02 one-off: land_bronze.py .-> bronze
-  pg -- "connector/sync.py<br/>incremental batch, 9 streams<br/>no pwd / card_no / cvv" --> bronze
-  pg -- "extract_orders.py<br/>cursor order_date >=" --> bronze
-  kafka -- "consume_clickstream.py<br/>at least once, by event_time<br/>schema-checked" --> bronze
-  kafka -- invalid events --> dlq[(bronze/_dlq)]
+  csv[/"Legacy CSV export<br/>27 files, 206 MB"/]
+  csv -.->|"L02 one-off: land_bronze.py"| bronze
+  pg -->|"connector/sync.py<br/>incremental batch, 9 streams<br/>no pwd, card_no, cvv"| bronze
+  pg -->|"extract_orders.py<br/>cursor order_date, inclusive"| bronze
+  kafka -->|"consume_clickstream.py<br/>at least once, by event_time"| bronze
+  kafka -->|"invalid events"| dlq
   bronze --> silver --> gold
-  gold --> bi[Analysts / BI]
-  gold --> ml[ML team]
+  gold --> bi["Analysts / BI"]
+  gold --> ml["ML team"]
 ```
 
 Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
