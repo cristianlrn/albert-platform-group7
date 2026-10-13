@@ -16,7 +16,7 @@ the end of the course it holds the platform your group defends orally:
 
 | Name | GitHub | Role |
 |---|---|---|
-| | | |
+| Cristian Larrain | [@cristianlrn](https://github.com/cristianlrn) | |
 | | | |
 | | | |
 | | | |
