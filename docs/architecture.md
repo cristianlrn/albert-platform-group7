@@ -22,7 +22,7 @@ flowchart LR
     kafka[[Kafka<br/>clickstream]]
   end
   subgraph Lake["Cloud Storage · gs://data-engineering-i2-group7 · europe-west1"]
-    bronze[(Bronze · BUILT L02<br/>bronze/legacy_csv/&lt;table&gt;/ingest_date=YYYY-MM-DD/<br/>27 tables · snappy Parquet · 110 MB<br/>lifecycle: Nearline 30d → Coldline 90d → Archive 365d<br/>read: group 7 + project viewers)]
+    bronze[("Bronze · built L02<br/>legacy_csv/TABLE/ingest_date=…<br/>postgres/STREAM/ingest_date=…<br/>clickstream/dt=…<br/>snappy Parquet · lifecycle 30/90/365 d<br/>read: group 7 + project viewers")]
   end
   subgraph WH["BigQuery (europe-west1)"]
     silver[(Silver<br/>deduplicated, typed,<br/>no secrets)]
