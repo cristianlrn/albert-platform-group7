@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "albert-marketplace/clickstream/v1",
+  "title": "Clickstream event, schema_version 1",
+  "description": "One event emitted by the storefront (generators/live/traffic.py). Fields common to all events, then per-type fields.",
+  "type": "object",
+  "required": ["schema_version", "event_id", "event_type", "event_time", "emitted_at", "session_id", "buyer_id"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "event_id": { "type": "string", "format": "uuid", "description": "Unique per event: the deduplication key" },
+    "event_type": { "enum": ["product_viewed", "added_to_cart", "order_placed"] },
+    "event_time": { "type": "string", "format": "date-time", "description": "When it happened (simulated business clock)" },
+    "emitted_at": { "type": "string", "format": "date-time", "description": "When the producer sent it (wall clock)" },
+    "session_id": { "type": "string", "description": "Browsing session, pseudonymous" },
+    "buyer_id": { "type": "string", "minLength": 1, "description": "Customer ID, pseudonymous personal data" },
+    "p_id": { "type": "string" },
+    "price": { "type": "number", "minimum": 0 },
+    "qty": { "type": "integer", "minimum": 1 },
+    "order_id": { "type": "integer" },
+    "payment_method": { "type": "string" },
+    "amount": { "type": "number", "minimum": 0 },
+    "currency": { "const": "EUR" },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["p_id", "qty", "price"],
+        "properties": {
+          "p_id": { "type": "string" },
+          "qty": { "type": "integer", "minimum": 1 },
+          "price": { "type": "number", "minimum": 0 }
+        }
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "event_type": { "const": "product_viewed" } } },
+      "then": { "required": ["p_id", "price"] } },
+    { "if": { "properties": { "event_type": { "const": "added_to_cart" } } },
+      "then": { "required": ["p_id", "qty", "price"] } },
+    { "if": { "properties": { "event_type": { "const": "order_placed" } } },
+      "then": { "required": ["order_id", "payment_method", "amount", "currency", "items"] } }
+  ],
+  "additionalProperties": false
+}
