@@ -35,3 +35,18 @@ small-file layout like `dt` + `p_id` (exercise 1: 8,680 writes for one month)
 at 100× would be roughly 870,000 writes, about $4.30 a load. Its query time
 also grows with the number of files, not with the data. **The layout, not the
 volume, is the cost risk.**
+
+## L03: clickstream consumer, files written
+
+The consumer writes one file per batch, so the number of Class A operations is
+set by its flush rule, not by the volume of events. With the live trickle (a few
+events a second), the two rules compare like this for one partition:
+
+| Flush rule | Files a day | Class A a month | Cost a month |
+|---|---|---|---|
+| Every idle poll (about one file a second, before this fix) | up to 86,400 | up to 2.6 M | up to **$13** |
+| `BATCH` rows or `MAX_WAIT` = 60 s (current) | at most 1,440 | at most 43,200 | at most **$0.22** |
+
+The bytes stored are the same either way. The rows are identical, and only the
+number of files changes. Reads scale with the file count too (L02 exercise: 279×
+the objects made the same query 3× slower).
