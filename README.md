@@ -16,8 +16,8 @@ the end of the course it holds the platform your group defends orally:
 
 | Name | GitHub | Role |
 |---|---|---|
-| Cristian Larrain | [@cristianlrn](https://github.com/cristianlrn) | |
-| Colin Pietri | [@colinpietri20](https://github.com/colinpietri20) | |
+| Cristian Larrain | [@cristianlrn](https://github.com/cristianlrn) | Architecture, bronze layer and ingestion (L01-L03) |
+| Colin Pietri | [@colinpietri20](https://github.com/colinpietri20) | Review and data checks, consumer fixes |
 | | | |
 | | | |
 

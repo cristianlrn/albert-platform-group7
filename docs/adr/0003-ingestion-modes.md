@@ -62,9 +62,11 @@ Our own measurements (exercise 1):
 ## Consequences
 
 - **Delivery guarantee: at least once everywhere.** We chose duplicates over
-  losses: a duplicate is removable in silver (`order_id`;
-  `(event_id, event_time)` for events, because the producer reuses `event_id`
-  after a restart), a lost order is not recoverable.
+  losses: a duplicate is removable in silver (`order_id` for a row re-read after
+  a restart; `(event_id, event_time)` for events, because the producer reuses
+  `event_id` after a restart), a lost order is not recoverable. The twin orders
+  of the legacy export are a different case: they have different `order_id`s and
+  need a business key (see the star sketch).
 - **Known blind spots:** updates on incremental streams, and all deletes. A
   cancelled or corrected order stays wrong in silver. If finance needs that, we
   switch `orders` to CDC: one slot, read daily, with a WAL-retention alert.
