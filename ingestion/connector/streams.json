@@ -1,0 +1,48 @@
+{
+  "source": "postgres://$PGHOST:$PGPORT/$PGDATABASE (credentials from PG* environment variables)",
+  "destination": "$BUCKET/bronze/postgres/<stream>/ingest_date=YYYY-MM-DD/",
+  "excluded_columns": {
+    "customer": [
+      "pwd"
+    ],
+    "payment_details": [
+      "card_no",
+      "cvv",
+      "expiry_date"
+    ]
+  },
+  "streams": {
+    "orders": {
+      "mode": "incremental_append",
+      "cursor": "order_date"
+    },
+    "order_items": {
+      "mode": "incremental_append",
+      "cursor": "order_id"
+    },
+    "review": {
+      "mode": "incremental_append",
+      "cursor": "review_id"
+    },
+    "product_reviews": {
+      "mode": "incremental_append",
+      "cursor": "review_id"
+    },
+    "product": {
+      "mode": "full_refresh"
+    },
+    "customer_shipping": {
+      "mode": "full_refresh"
+    },
+    "shipping_details": {
+      "mode": "incremental_append",
+      "cursor": "address_id"
+    },
+    "customer": {
+      "mode": "full_refresh"
+    },
+    "payment_details": {
+      "mode": "full_refresh"
+    }
+  }
+}
