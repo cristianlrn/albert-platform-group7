@@ -33,6 +33,10 @@ object adds a $0.01/GiB retrieval fee and its Class B operations cost more than
 Standard's. Each cold class also has a minimum storage duration (table above)
 and a retrieval fee, so a rule is only worth it once reads of that data stop.
 
+**To check at L05:** Coldline at 90 days still has a retrieval fee, so the same
+argument applies to it. Silver must read only recent `ingest_date` partitions of
+bronze; if it rescans older ones, keep them in Standard for longer.
+
 **If the data were 100× larger** (11 GB): storage is about $0.21 a month, still
 negligible. What would matter is how it is written. Keeping one file per table
 per delivery keeps the operations at 27 a delivery, whatever the size. A
