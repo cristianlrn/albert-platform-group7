@@ -21,15 +21,16 @@ flowchart LR
     pg[(PostgreSQL<br/>marketplace)]
     kafka[[Kafka<br/>clickstream]]
   end
-  subgraph Lake["Cloud Storage (europe-west1)"]
-    bronze[(Bronze<br/>raw Parquet,<br/>as delivered)]
+  subgraph Lake["Cloud Storage · gs://data-engineering-i2-group7 · europe-west1"]
+    bronze[(Bronze · BUILT L02<br/>bronze/legacy_csv/&lt;table&gt;/ingest_date=YYYY-MM-DD/<br/>27 tables · snappy Parquet · 110 MB<br/>lifecycle: Nearline 30d → Coldline 90d → Archive 365d<br/>read: group 7 + project viewers)]
   end
   subgraph WH["BigQuery (europe-west1)"]
     silver[(Silver<br/>deduplicated, typed,<br/>no secrets)]
     gold[(Gold<br/>marts: daily demand,<br/>revenue)]
   end
-  pg -- batch extract --> bronze
-  kafka -. later .-> bronze
+  csv[/Legacy CSV export<br/>27 files, 206 MB/] -- land_bronze.py --> bronze
+  pg -. L03: batch / CDC .-> bronze
+  kafka -. L03: stream .-> bronze
   bronze --> silver --> gold
   gold --> bi[Analysts / BI]
   gold --> ml[ML team]
@@ -41,7 +42,7 @@ Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 
 | Layer | What lands here | What it guarantees | Who reads it |
 |---|---|---|---|
-| Bronze | Extracts of the source tables exactly as delivered, duplicates included, in Cloud Storage | Nothing that arrived is lost, and it is never modified | The platform's own jobs only |
+| Bronze | Extracts of the source tables exactly as delivered, duplicates included, every column as text, in `gs://data-engineering-i2-group7/bronze/` ([dictionary](data-dictionary.md)) | Nothing that arrived is lost, and it is never modified | The platform's own jobs only |
 | Silver | One row per real order, typed columns, conformed keys; passwords and card data removed | One agreed version of each fact | Data engineers, analytics engineers |
 | Gold | Tables that answer a named question, e.g. `fct_daily_demand` | Ready to use without further cleaning, tested | Analysts, BI, ML team |
 
@@ -50,9 +51,11 @@ Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 | ADR | Decision | Status |
 |---|---|---|
 | [0001](adr/0001-target-architecture.md) | Two-tier: Cloud Storage bronze + BigQuery silver/gold | accepted |
+| [0002](adr/0002-bronze-layout.md) | Bronze as snappy Parquet, one file per table, partitioned by `ingest_date` | accepted |
 
 ## Change log
 
 | Lesson | What changed |
 |---|---|
 | L01 | First version: target architecture |
+| L02 | Bronze bucket built: layout, lifecycle and access shown; legacy CSV landed |
