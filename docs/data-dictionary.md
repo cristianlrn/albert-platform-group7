@@ -127,3 +127,44 @@ Every legacy table also has `_csv_index`, pandas' index column from the export
 - **Restricted:** names, emails, phones, addresses, review free text.
 - **Pseudonymous IDs** (`c_id`, `buyer_id`) are needed for joins: keep them,
   but treat them as personal data (GDPR).
+
+## L03: what each ingestion path adds (bronze has three shapes)
+
+| Bronze prefix | Written by | Shape |
+|---|---|---|
+| `bronze/legacy_csv/<table>/ingest_date=…/` | `ingestion/legacy_csv/land_bronze.py` (L02, one-off) | Every column as **text**, plus `_csv_index` |
+| `bronze/postgres/<stream>/ingest_date=…/` | `ingestion/connector/sync.py` | Source types (int, date, numeric…), **plus `_extracted_at`** (UTC timestamp of the sync, the equivalent of Airbyte's `_airbyte_extracted_at`). **No `pwd`, `card_no`, `cvv`, `expiry_date`** |
+| `bronze/extractor/orders/ingest_date=…/` | `ingestion/extract_orders.py` | Source types, **no metadata column** |
+| `bronze/clickstream/dt=…/` | `ingestion/consume_clickstream.py` | The event fields below |
+| `bronze/_dlq/clickstream/dt=…/` | same | `raw`, `reason`, `rejected_at`, `topic`, `partition`, `offset` |
+
+Had we used Airbyte, its streams would carry `_airbyte_raw_id`,
+`_airbyte_extracted_at`, `_airbyte_meta` and `_airbyte_generation_id`; ours carry
+only `_extracted_at`.
+
+## Clickstream event (`schema_version` 1)
+
+Schema: [`ingestion/clickstream.schema.json`](../ingestion/clickstream.schema.json).
+Partitioned by `event_time`.
+
+| Field | Type | Present in | Meaning | PII |
+|---|---|---|---|---|
+| schema_version | integer | all | Version of the event contract, selects the schema | — |
+| event_id | string (UUID) | all | Event identifier. **Not unique across producer restarts** (seeded RNG): dedupe on `(event_id, event_time)` | — |
+| event_type | string | all | `product_viewed`, `added_to_cart`, `order_placed` | — |
+| event_time | string (ISO timestamp, UTC) | all | When it happened, on the simulated business clock | — |
+| emitted_at | string (ISO timestamp, UTC) | all | When the producer sent it (wall clock) | — |
+| session_id | string (UUID) | all | Browsing session. **Yes, pseudonymous personal data**: it links all the actions of one person in one visit, and joins to `buyer_id` | 🟡 |
+| buyer_id | string | all | The customer (`customer.c_id`). **Yes, pseudonymous personal data**: joins straight to name, email, address | 🟡 |
+| p_id | string | viewed, cart | Product | — |
+| price | number | viewed, cart | Catalogue price shown | — |
+| qty | integer | cart | Units added | — |
+| order_id | integer | order_placed | The order created | — |
+| payment_method | string | order_placed | `Credit Card` / `PayPal` | — |
+| amount | number | order_placed | Order total, € | — |
+| currency | string | order_placed | Always `EUR` | — |
+| items | JSON text (array of `{p_id, qty, price}`) | order_placed | Order lines, stored as JSON text so the column has one type | — |
+
+Browsing behaviour tied to a pseudonymous ID is personal data under GDPR:
+`buyer_id` and `session_id` must be restricted like the customer table, and
+pseudonymised (hashed) before gold.
