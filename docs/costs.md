@@ -25,8 +25,17 @@ Google Cloud Storage, `europe-west1`, read on **2026-10-13** from
 | Reads (BigQuery external tables, about 100 full scans a month) | 2,700 Class B | $0.001 / month |
 | **Total** | | **≈ $0.003 / month** |
 
-After the lifecycle transitions (30 / 90 / 365 days) one delivery drops to
-$0.001, then $0.0004, then $0.0001 a month.
+Bronze stays in Standard for its first 90 days, then moves to Coldline (90 d)
+and Archive (365 d), so one delivery costs $0.002, then $0.0004, then $0.0001 a
+month. There is no Nearline step: the 100 scans a month above (and silver, which
+reads bronze from L05) are too frequent for it, since every read of a Nearline
+object adds a $0.01/GiB retrieval fee and its Class B operations cost more than
+Standard's. Each cold class also has a minimum storage duration (table above)
+and a retrieval fee, so a rule is only worth it once reads of that data stop.
+
+**To check at L05:** Coldline at 90 days still has a retrieval fee, so the same
+argument applies to it. Silver must read only recent `ingest_date` partitions of
+bronze; if it rescans older ones, keep them in Standard for longer.
 
 **If the data were 100× larger** (11 GB): storage is about $0.21 a month, still
 negligible. What would matter is how it is written. Keeping one file per table

@@ -15,7 +15,7 @@ gcloud storage buckets describe gs://data-engineering-i2-group7
 | Principal | Role | Scope | Why |
 |---|---|---|---|
 | `projectOwner:data-engineering-i2` | `roles/storage.legacyBucketOwner`, `legacyObjectOwner` | This bucket | Default binding when a bucket is created: project owners (teaching team) administer it |
-| `projectEditor:data-engineering-i2` | `roles/storage.legacyBucketOwner`, `legacyObjectOwner` | This bucket | Default binding: project editors, i.e. the group members, write bronze deliveries |
+| `projectEditor:data-engineering-i2` | `roles/storage.legacyBucketOwner`, `legacyObjectOwner` | This bucket | Default binding: project editors. In the shared class project this is **probably every student**, not only group 7 (see Known gaps) |
 | `projectViewer:data-engineering-i2` | `roles/storage.legacyBucketReader`, `legacyObjectReader` | This bucket | Default binding: anyone with viewer on the project can list and read. **Too broad for bronze**, which holds passwords and card numbers (see below) |
 
 ## What it should be (target, lesson 8 Terraform / lesson 10)
@@ -29,6 +29,12 @@ gcloud storage buckets describe gs://data-engineering-i2-group7
 
 ## Known gaps
 
+- **`projectEditor` probably means the whole class, not only group 7.** The
+  project is shared and every student can create buckets and datasets in it, so
+  any classmate may be able to overwrite or delete bronze, which breaks the
+  "never modified" promise. We cannot confirm it (`getIamPolicy` on the project
+  is denied to students). Raise it with the teaching team, together with the
+  secrets point below.
 - **The default `projectViewer` read binding is still in place.** It is the
   project's default, and the shared class project gives us no permission to
   create service accounts (`iam.serviceAccounts.create` denied), so the target

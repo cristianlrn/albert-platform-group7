@@ -41,6 +41,10 @@ erDiagram
 **Known gaps:**
 - The seller cannot be a dimension at this grain: an order line does not say
   which seller sold the product.
-- Duplicate orders must be removed in silver, or every count here doubles.
+- Duplicate orders must be removed in silver, or every count here doubles. The
+  twins have **different `order_id`s** (checked on the legacy export: 222,644
+  rows, 222,644 distinct ids, about 111,000 pairs sharing buyer, lines and a
+  0-4 day gap), so `order_id` cannot be the dedup key. Silver needs a business
+  key such as (`buyer_id`, line signature, date window), to be built in L05.
 - Days with zero sales produce no row. The ML team must decide whether they
   want explicit zeros.
