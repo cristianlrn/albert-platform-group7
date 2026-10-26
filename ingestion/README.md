@@ -11,7 +11,8 @@ and [the failure modes](../docs/ingestion-failure-modes.md)).
 
 Database credentials come from `PG*` variables (copy `.env.example` to `.env`,
 then `set -a; . ./.env; set +a`). Python: `pandas pyarrow psycopg[binary]
-confluent-kafka jsonschema`. Uploads use the `gcloud` CLI.
+confluent-kafka jsonschema[format]` (the `[format]` extra is what makes
+`"format": "date-time"` in the schema actually checked). Uploads use the `gcloud` CLI.
 
 ## Evidence: secret columns excluded at the connector
 
