@@ -79,9 +79,11 @@ def validate(raw: bytes) -> dict:
         raise ValueError("; ".join(e.message for e in errors[:3]))
     for field in ("event_time", "emitted_at"):  # "format": "date-time" is only enforced if rfc3339-validator is installed
         try:
-            pd.to_datetime(event[field], format="mixed", utc=True)
+            parsed = pd.to_datetime(event[field], format="mixed", utc=True)
         except (ValueError, TypeError) as exc:
             raise ValueError(f"{field} is not a date-time: {event[field]!r}") from exc
+        if pd.isna(parsed):  # "", "NaT", "nan" parse to NaT without raising, then vanish in groupby("dt")
+            raise ValueError(f"{field} is not a date-time: {event[field]!r}")
     return event
 
 
@@ -118,10 +120,12 @@ def main() -> None:
     good, bad = [], []
     oldest = None  # monotonic time the first pending row arrived
     while True:
-        msg = consumer.poll(1.0)
+        # Before poll(): commit() commits the consumer's position, and after poll()
+        # that position is past a message not yet in good/bad, which would be lost.
         if oldest is not None and time.monotonic() - oldest >= MAX_WAIT:
             flush(good, bad)
             good, bad, oldest = [], [], None
+        msg = consumer.poll(1.0)
         if msg is None:
             continue
         if msg.error():
