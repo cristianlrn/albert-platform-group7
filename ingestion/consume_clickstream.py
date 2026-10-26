@@ -11,18 +11,27 @@ real day even if it arrives tomorrow. The cost: an old partition can receive
 new files, so readers must not assume a past day is closed.
 
 Validation: every event is checked against `clickstream.schema.json`, chosen by
-its `schema_version`. An event that fails goes to the DLQ with the raw payload,
-the reason and the time; it never stops the flow and is never dropped.
+its `schema_version`, and its timestamps must parse (the date we partition by
+is computed at write time, so an unparseable one would crash the batch on every
+restart). An event that fails goes to the DLQ with the raw payload, the reason
+and the time; it never stops the flow and is never dropped.
+
+Files: a batch is flushed when it reaches BATCH rows or when its oldest row has
+waited MAX_WAIT seconds, not on every idle poll, so a quiet stream does not
+produce one tiny file per second.
 
 Environment:
     CONSUMER_GROUP   required, e.g. clickstream-group7
     BUCKET           e.g. gs://data-engineering-i2-group7 (omit to keep files local)
+    BATCH            rows per file, default 500
+    MAX_WAIT         seconds a row may wait before a partial batch is flushed, default 60
     KAFKA_BOOTSTRAP  default localhost:9092
 """
 import json
 import os
 import subprocess
 import tempfile
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -35,6 +44,7 @@ TOPIC = os.environ.get("KAFKA_TOPIC", "clickstream")
 GROUP = os.environ["CONSUMER_GROUP"]
 BUCKET = os.environ.get("BUCKET", "")
 BATCH = int(os.environ.get("BATCH", "500"))
+MAX_WAIT = float(os.environ.get("MAX_WAIT", "60"))
 STAGING = Path(os.environ.get("STAGING", tempfile.mkdtemp(prefix="clickstream-")))
 
 SCHEMAS = {
@@ -67,6 +77,13 @@ def validate(raw: bytes) -> dict:
     errors = sorted(validator.iter_errors(event), key=str)
     if errors:
         raise ValueError("; ".join(e.message for e in errors[:3]))
+    for field in ("event_time", "emitted_at"):  # "format": "date-time" is only enforced if rfc3339-validator is installed
+        try:
+            parsed = pd.to_datetime(event[field], format="mixed", utc=True)
+        except (ValueError, TypeError) as exc:
+            raise ValueError(f"{field} is not a date-time: {event[field]!r}") from exc
+        if pd.isna(parsed):  # "", "NaT", "nan" parse to NaT without raising, then vanish in groupby("dt")
+            raise ValueError(f"{field} is not a date-time: {event[field]!r}")
     return event
 
 
@@ -101,15 +118,21 @@ def flush(good: list[dict], bad: list[dict]) -> None:
 def main() -> None:
     print(f"reading {TOPIC} from {BOOTSTRAP} as {GROUP} -> {BUCKET or STAGING}")
     good, bad = [], []
+    oldest = None  # monotonic time the first pending row arrived
     while True:
+        # Before poll(): commit() commits the consumer's position, and after poll()
+        # that position is past a message not yet in good/bad, which would be lost.
+        if oldest is not None and time.monotonic() - oldest >= MAX_WAIT:
+            flush(good, bad)
+            good, bad, oldest = [], [], None
         msg = consumer.poll(1.0)
         if msg is None:
-            flush(good, bad)
-            good, bad = [], []
             continue
         if msg.error():
             print(f"  kafka error: {msg.error()}")
             continue
+        if oldest is None:
+            oldest = time.monotonic()
         try:
             good.append(validate(msg.value()))
         except ValueError as exc:
@@ -121,7 +144,7 @@ def main() -> None:
             })
         if len(good) + len(bad) >= BATCH:
             flush(good, bad)
-            good, bad = [], []
+            good, bad, oldest = [], [], None
 
 
 if __name__ == "__main__":
