@@ -4,47 +4,34 @@
 --
 -- Bronze stores every column as text (ADR-0002), so types are cast here.
 --
--- Twin rule (measured in 03_checks.sql): every (buyer, basket) group holds an even
--- number of orders. Sorted by date, positions 1+2, 3+4, ... are pairs, and the
--- second of each pair comes 0-4 days after the first. We keep the odd positions.
--- A genuine repeat purchase of the same basket (groups of 4, 6, 8) is kept once
--- per purchase, because each purchase has its own twin.
+-- Twin rule: the export holds every order twice, and the twin of order N is order
+-- N + 111322 (222,644 orders = 2 x 111,322). So the real orders are order_id <= 111322.
+-- 03_checks.sql (check 1) is the evidence: every order above 111322 has a twin at
+-- order_id - 111322 with the same buyer and the same basket, 0-4 days apart.
+-- (A first version grouped by buyer and basket and kept the earliest of each pair. It
+-- kept 2 twins instead of their originals, when a buyer ordered the same basket twice
+-- within days. Totals did not move, but 2 orders landed on the wrong day.)
 --
--- Not partitioned or clustered on purpose: 408,560 rows (about 12 MB) is below the
--- size where partitioning pays (docs/costs.md: small partitions cost more than they save).
+-- Result: 111,322 orders, 204,280 lines, 15.6 MB (the input is 408,560 lines).
+-- Not partitioned or clustered: the 10 MiB minimum billed per table eats the saving
+-- at this size (see docs/warehouse-tuning.md for the measured before/after).
 
 CREATE OR REPLACE TABLE warehouse_group7.fct_order_lines AS
-WITH orders_typed AS (
+WITH real_orders AS (
   SELECT
-    SAFE_CAST(o.order_id AS INT64) AS order_id,
-    o.buyer_id,
-    SAFE_CAST(o.order_date AS DATE) AS order_date
-  FROM warehouse_group7.orders o
+    SAFE_CAST(order_id AS INT64) AS order_id,
+    buyer_id,
+    SAFE_CAST(order_date AS DATE) AS order_date
+  FROM warehouse_group7.orders
+  WHERE SAFE_CAST(order_id AS INT64) <= 111322
 ),
 lines AS (
   SELECT
-    SAFE_CAST(i.order_id AS INT64) AS order_id,
-    i.p_id,
-    SAFE_CAST(i.qty AS INT64) AS qty,
-    SAFE_CAST(i.price_at_purchase AS NUMERIC) AS unit_price_eur
-  FROM warehouse_group7.order_items i
-),
-basket AS (
-  SELECT
-    o.order_id, o.buyer_id, o.order_date,
-    STRING_AGG(CONCAT(l.p_id, 'x', CAST(l.qty AS STRING), '@', CAST(l.unit_price_eur AS STRING)), ','
-               ORDER BY l.p_id, l.qty, l.unit_price_eur) AS signature
-  FROM orders_typed o JOIN lines l USING (order_id)
-  GROUP BY 1, 2, 3
-),
-ranked AS (
-  SELECT
-    order_id, buyer_id, order_date,
-    ROW_NUMBER() OVER (PARTITION BY buyer_id, signature ORDER BY order_date, order_id) AS pos
-  FROM basket
-),
-real_orders AS (
-  SELECT order_id, buyer_id, order_date FROM ranked WHERE MOD(pos, 2) = 1
+    SAFE_CAST(order_id AS INT64) AS order_id,
+    p_id,
+    SAFE_CAST(qty AS INT64) AS qty,
+    SAFE_CAST(price_at_purchase AS NUMERIC) AS unit_price_eur
+  FROM warehouse_group7.order_items
 ),
 default_country AS (
   SELECT cs.c_id AS buyer_id, ANY_VALUE(sd.country) AS country

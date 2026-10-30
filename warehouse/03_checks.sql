@@ -1,21 +1,24 @@
 -- Checks to run after 01 (each query returns the line it is named for).
 
--- 1. The twin rule holds: the second order of every pair is 0-4 days after the first,
---    and every (buyer, basket) group has an even number of orders.
+-- 1. The twin rule holds: every order above 111322 has a twin at order_id - 111322 with
+--    the same buyer and the same basket, at most 4 days apart, and no order is
+--    left over.
 WITH basket AS (
   SELECT SAFE_CAST(o.order_id AS INT64) AS order_id, o.buyer_id, SAFE_CAST(o.order_date AS DATE) AS order_date,
          STRING_AGG(CONCAT(i.p_id, 'x', i.qty, '@', i.price_at_purchase), ',' ORDER BY i.p_id, i.qty, i.price_at_purchase) AS signature
   FROM warehouse_group7.orders o JOIN warehouse_group7.order_items i USING (order_id)
-  GROUP BY 1, 2, 3),
-ranked AS (
-  SELECT *, ROW_NUMBER() OVER w AS pos, LAG(order_date) OVER w AS prev_date, COUNT(*) OVER (PARTITION BY buyer_id, signature) AS group_size
-  FROM basket WINDOW w AS (PARTITION BY buyer_id, signature ORDER BY order_date, order_id))
+  GROUP BY 1, 2, 3)
 SELECT
-  COUNTIF(MOD(group_size, 2) = 1)                                          AS odd_sized_groups_rows,
-  COUNTIF(MOD(pos, 2) = 0 AND DATE_DIFF(order_date, prev_date, DAY) > 4)   AS second_of_pair_over_4_days,
-  COUNTIF(MOD(pos, 2) = 1)                                                 AS orders_kept,
-  COUNT(*)                                                                 AS orders_in
-FROM ranked;
+  COUNT(*)                                                         AS orders_in,
+  COUNTIF(t.order_id <= 111322)                                    AS orders_kept,
+  COUNTIF(t.order_id > 111322)                                     AS twins,
+  COUNTIF(t.order_id > 111322 AND o.order_id IS NULL)              AS twins_without_original,
+  COUNTIF(t.order_id > 111322 AND (o.buyer_id != t.buyer_id
+                                   OR o.signature != t.signature)) AS twins_with_other_buyer_or_basket,
+  COUNTIF(t.order_id > 111322
+          AND ABS(DATE_DIFF(t.order_date, o.order_date, DAY)) > 4) AS twins_over_4_days_apart
+FROM basket t
+LEFT JOIN basket o ON o.order_id = t.order_id - 111322;
 
 -- 2. The base table: (order_id, p_id) unique, no line lost, country known.
 SELECT
