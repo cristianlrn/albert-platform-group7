@@ -64,11 +64,11 @@ produces: `docs/warehouse-tuning.md`).
 - **What it costs us:** the bill is unbounded by design. At our size a
   careless full scan of everything is ~200 MB, about $0.0014; at 1,000× our
   volume it is ~$1.40 a query, and a dashboard tile refreshing it every five
-  minutes through office hours (12 × 9 h × 22 days) would cost ~$3,200 a
+  minutes through office hours (12 × 9 h × 22 days) would cost ~$3,300 a
   month. The cap is the only thing between us and
   that, so it is not optional.
 - **Tuning pays in bytes, so in euros**, on this meter: partitioning cut Q2
-  12.9×. On a time-billed warehouse the same change would mostly save
+  12.8×. On a time-billed warehouse the same change would mostly save
   seconds. The reverse is true of the result cache: it is free on demand, but
   it is invalidated whenever a source table changes, so tables loaded every
   night only hit it within the day.
