@@ -150,7 +150,7 @@ if that number is expected.
 
 | Where | How | Covers |
 |---|---|---|
-| `bq` CLI, every member's machine | `~/.bigqueryrc`: `[query]` then `--maximum_bytes_billed=52428800` | Every `bq query` without its own flag. Set on Colin's machine; Cristian to do the same |
+| `bq` CLI, every member's machine | `~/.bigqueryrc`: `[query]` then `--maximum_bytes_billed=52428800` | Every `bq query` without its own flag. Set on Colin's and Cristian's machines |
 | dbt (from L05) | `maximum_bytes_billed: 52428800` in the `dev` output of `profiles.yml` | Every model dbt builds |
 | BigQuery console | *More → Query settings → Advanced options → Maximum bytes billed* | **One query only**: the console has no default, so it does not protect the console |
 
