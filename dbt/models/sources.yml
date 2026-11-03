@@ -1,0 +1,44 @@
+version: 2
+
+# Bronze, as loaded natively in warehouse_group7 (docs/warehouse-tuning.md §1).
+# Every column is text (ADR-0002): staging casts.
+#
+# Freshness is read from BigQuery's table metadata (last load), not from a column:
+# it says when the table was last loaded, which is what can go wrong.
+# Today these tables are the one-off copies of 2026-10-13, so `dbt source freshness`
+# reports orders STALE. That is true: nothing reloads warehouse_group7 until the
+# pipeline is scheduled (L07).
+
+sources:
+  - name: marketplace
+    database: data-engineering-i2
+    schema: warehouse_group7
+    tables:
+      - name: orders
+        description: "Every order twice (twin = order_id + 111322), see stg_orders."
+        # Feeds the ML team's daily-demand table, retrained every morning (ADR-0001:
+        # daily freshness is enough). One missed nightly load is a warning (26 h =
+        # 24 h + the load's own run time); two missed loads mean the model retrains
+        # on demand that is two days old, which is when the ML team must be told.
+        config:
+          freshness:
+            warn_after:  {count: 26, period: hour}
+            error_after: {count: 50, period: hour}
+      - name: order_items
+        description: "Lines of orders; loaded in the same job as orders, so orders' freshness covers it."
+      - name: product
+        # The catalogue: a product's name or category changes rarely, and a stale one
+        # mislabels a row, it does not change a total. A week is a warning, two weeks
+        # an error (a new product sold for two weeks would have no name in dim_product).
+        config:
+          freshness:
+            warn_after:  {count: 7, period: day}
+            error_after: {count: 14, period: day}
+      - name: review
+        description: "Legacy export only, not loaded on a schedule: no freshness, it would always be stale."
+      - name: product_reviews
+        description: "Legacy export only (see review)."
+      - name: customer_shipping
+        description: "Legacy export only. Used for the buyer's default address."
+      - name: shipping_details
+        description: "Legacy export only. PERSONAL DATA (street, city, zip, phone): staging keeps country only."
