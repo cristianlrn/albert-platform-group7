@@ -31,6 +31,12 @@ resource "google_storage_bucket" "bronze" {
     lesson   = "l02"
   })
 
+  # Adopted, not created by us: a `terraform destroy` (or a change that forces a
+  # replacement) must fail instead of deleting the bronze layer.
+  lifecycle {
+    prevent_destroy = true
+  }
+
   # Bronze files are read often for 90 days (silver rescans recent partitions), then
   # rarely: Coldline at 90 days, Archive at 365. No Nearline step (docs/costs.md).
   lifecycle_rule {
@@ -71,6 +77,11 @@ resource "google_bigquery_dataset" "warehouse" {
     pipeline = "warehouse"
     lesson   = "l04"
   })
+
+  # Shared with the dataset's owner and holds tables others depend on: same protection.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # ---- Created by Terraform: where the scheduler's dbt runs write (step 7) ----

@@ -48,6 +48,15 @@ No changes. Your infrastructure matches the configuration.
 | `google_bigquery_dataset.dbt_airflow` | Where the **scheduled** dbt build writes (step 7), apart from the personal datasets, so the scheduler never overwrites someone's work | No: created by Terraform |
 | State bucket `data-engineering-i2-group7-tfstate` | Holds Terraform's state; it cannot manage itself | **Yes, once**: `gcloud storage buckets create … --uniform-bucket-level-access --public-access-prevention`, then `buckets update --versioning` |
 
+## Protected against deletion
+
+`prevent_destroy = true` on the two adopted resources (`bronze` bucket and
+`warehouse_group7`), which we did not create and which hold data others depend on. Checked:
+`terraform plan` still says `No changes`, and `terraform plan -destroy` now stops with
+`Error: Instance cannot be destroyed … has lifecycle.prevent_destroy set`. It also blocks a
+change that would force a *replacement*, which is the same deletion by another route. To remove
+one of them on purpose, the flag is removed in a reviewed pull request first.
+
 ## What is not declared, and why
 
 - **The service account of L02** (`infra/iam.md`): it was never created, because
