@@ -63,8 +63,8 @@ public on Docker Hub, tagged by build date ([ADR-0006](docs/adr/0006-image-tags.
 gcloud auth application-default login
 docker run --rm -e DBT_DATASET=dbt_<your-initials> \
   -v ~/.config/gcloud:/home/dbt/.config/gcloud:ro \
-  colinp20200/albert-g7-dbt:2026-11-05
-# expected last line: Done. PASS=24 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=24
+  colinp20200/albert-g7-dbt:2026-11-06
+# expected last line: Done. PASS=61 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=61
 ```
 
 ```bash

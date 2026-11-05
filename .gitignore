@@ -26,6 +26,7 @@ dbt/logs/
 *.tfstate
 *.tfstate.*
 crash.log
+*.tfplan
 *.tfvars
 !*.tfvars.example
 
