@@ -15,7 +15,8 @@ version: 2
 sources:
   - name: marketplace
     database: data-engineering-i2
-    schema: warehouse_group7
+    # The var lets the scheduler point the gate at a poisoned COPY (docs/orchestration.md).
+    schema: "{{ var('bronze_schema', 'warehouse_group7') }}"
     tables:
       - name: orders
         description: "Every order twice (twin = order_id + 111322), see stg_orders."
@@ -46,4 +47,7 @@ sources:
       - name: shipping_details
         description: "Legacy export only. PERSONAL DATA (street, city, zip, phone): staging keeps country only."
       - name: mv_daily_demand
+        # Always the real view, even when the others point at a copy: the reconciliation
+        # test compares the copy's build with an independent build of the real data.
+        schema: warehouse_group7
         description: "Materialised view of warehouse/ (#9), built from bronze by hand. Not an input of the models: only the reconciliation test reads it."
