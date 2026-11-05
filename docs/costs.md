@@ -88,6 +88,12 @@ Four is the number that gets applied: with more than six, people leave keys out.
   project's other groups' resources are not ours to label.
 - **Nothing enforces the labels.** A new resource made in the console without them
   is invisible to a bill cut by `team` until someone notices.
+- **`warehouse_group7` is labelled in the code but not yet in the cloud.** Terraform
+  applied the labels on the bronze bucket and on `dbt_airflow`, then stopped on the
+  warehouse dataset: `bigquery.datasets.update denied`. Our role on it is
+  BigQuery Data Editor (read and write tables), and changing a dataset's own
+  metadata needs OWNER, which only Cristian holds. `terraform plan` shows exactly
+  that one pending change until he applies it.
 - The state bucket, made by hand, was labelled by hand (`gcloud storage buckets
   update --update-labels`); Terraform cannot manage it.
 - I could not read the **billing export** (it needs rights on the billing account),
