@@ -10,8 +10,9 @@ One task, `dbt_build`: the dbt image of step 6 (`colinp20200/albert-g7-dbt`, a d
 never `latest`), default command `build`, writing into `dbt_airflow` (created by
 Terraform). `dbt build` runs each model and its tests together and **skips everything
 downstream of a failed test**, so the build is also the quality gate. The ingestion job
-is not in the DAG: it needs the company database, which only the course's own stack
-reaches, so there is no input it could run on from here.
+is not in the DAG: it reads the company's PostgreSQL (`PG*` variables), which is not
+reachable from this project's scheduler, and the image for it was not run end to end
+in step 6 either. A second task is where the DAG would grow.
 
 The file holds structure only: no pandas, no query at import time. The period reaches the
 task as an environment variable filled by the run (`RUN_DATE`), never from the clock.
@@ -95,4 +96,28 @@ stays at 204,280 and `fct_daily_demand` at 203,430, because each run rebuilds th
 tables from the same bronze, and bronze has not changed. If the counts moved, the task
 would not be idempotent.
 
-RESULT: see below (filled in after the run).
+**Result:**
+
+| | Predicted | Actual |
+|---|---|---|
+| Runs created | 3 (11-01, 11-02, 11-03) | 3, all `success` |
+| `fct_order_items` | 204,280 | **204,280** |
+| `fct_daily_demand` | 203,430 | **203,430** |
+| Each run | about 25 s, one after the other | `Done. PASS=61 WARN=0 ERROR=0` three times, but **all three started at 17:58:57 and ended at 17:59:16: in parallel** |
+
+The counts are what I predicted, so the task is idempotent in the sense that matters:
+three rebuilds of the same input left the tables as they were.
+
+**The part I got wrong:** I predicted the runs would go one after the other because the
+DAG has `max_active_runs=1`. They did not: that limit applies to the DAG's own scheduled
+and manual runs, and a back-fill has **its own** limit (`airflow backfill create
+--max-active-runs`, default 10). So three `dbt build`s ran at once and each did
+`CREATE OR REPLACE` on the same tables. BigQuery serialised the writes and nothing broke,
+but this is exactly the race the DAG-level setting was meant to rule out, and it worked
+by luck of the engine, not by design. **Next time: `--max-active-runs 1`**, and the
+runbook says so.
+
+The back-fill of a task that rebuilds everything also **does not recover any history**:
+each of the three runs wrote the same current state. Back-filling here is harmless and
+pointless; it would matter for a task that reads one day (`RUN_DATE`) and writes one
+partition, which is what the incremental option of ADR-0005 would become.
