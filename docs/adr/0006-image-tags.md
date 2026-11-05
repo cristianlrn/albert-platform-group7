@@ -19,7 +19,9 @@ Facts that decide it:
 | Images | 2, about 270 and 290 MB compressed | `docker images` |
 | Who pulls them | the group's machines and Airflow on Colin's Mac, never the public | ADR-0001 (team of 3–4) |
 | Secrets inside | none: `.env` and keys excluded by the root `.dockerignore`, checked with a planted `.env` | `docs/reproduce.md` |
-| History of `main` | **rewritten on 2026-11-05**: all 32 commit SHAs changed | Cristian, PR #13 thread |
+| What the public can read in them | the project id, dataset and table names, the column structure of the models. No secret, no personal data (staging keeps country only) | `dbt/` copied into the image |
+| Dependency closure of the dbt image | 103 packages, **all required by `dbt-core` 1.12.5 and `dbt-bigquery` 1.12.1 themselves** (`google-cloud-aiplatform`, `google-cloud-dataproc`, `nbformat` come from dbt-bigquery; `metricflow` from dbt-core). Checked with `pip show`. Trimming means not installing dbt-bigquery as shipped | `dbt/requirements.lock` |
+| History of `main` | **rewritten on 2026-11-05**: all 32 commit SHAs changed | agreed by mail, 2026-11-05 |
 
 ## Options considered
 
@@ -42,16 +44,16 @@ Facts that decide it:
   used (the DAG, `docs/reproduce.md`), not in the tag.
 - **Docker Hub, public**, on Colin's account (`colinp20200`).
 - **To name a build for good, use its digest**, not its tag: a tag can be re-pushed,
-  a digest cannot move. Today: dbt `sha256:30f34a57e8c2d46f0617d6bc08ccdff38858c7d6581a838754ae93e693206377`,
+  a digest cannot move. Today: dbt (2026-11-06) `sha256:1c7acd0e1f2008e61028219f9ae2a6ef3cdc18f51ab6c9853dd5c9be1d30a2ce`,
   ingestion `sha256:cfa70fcb5447daf340a0b18b5297532874f259273c055e7843ccb8ea6bd33b7e`.
 
 ### Rolling back
 
 ```bash
 # the previous good build, by tag
-docker pull colinp20200/albert-g7-dbt:2026-11-05
+docker pull colinp20200/albert-g7-dbt:2026-11-06
 # or by digest, which cannot have been re-pushed
-docker pull colinp20200/albert-g7-dbt@sha256:30f34a57e8c2d46f0617d6bc08ccdff38858c7d6581a838754ae93e693206377
+docker pull colinp20200/albert-g7-dbt@sha256:1c7acd0e1f2008e61028219f9ae2a6ef3cdc18f51ab6c9853dd5c9be1d30a2ce
 # then point the DAG's image (or `docker run`) at that tag
 ```
 
@@ -74,7 +76,9 @@ a tag removes the name, not the image, while another tag points at the same dige
   built the image it runs. A tag is also not immutable: Docker Hub lets the owner
   re-push it, so only the digest is a guarantee.
 - **To watch:** the images sit on **one person's** Docker Hub account. If that
-  account goes, the images go.
+  account goes, the images go. Versions are pinned but not hashes
+  (`pip --require-hashes`): a compromised release re-uploaded under the same version
+  would not be caught. Lower priority at our size.
 
 **What would change our mind:** an image containing anything not meant to be
 public (a model, a customer file) moves us to Artifact Registry the same day, and
