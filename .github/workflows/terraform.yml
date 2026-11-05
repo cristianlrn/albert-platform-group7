@@ -1,0 +1,30 @@
+name: terraform
+
+# Runs on every pull request that touches infra/. No cloud access is needed:
+# `init -backend=false` sets up the providers without reaching for the state bucket,
+# so the job holds no credentials. `plan` stays on our own machines, where our own
+# login works (docs/infra.md).
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - ".github/workflows/terraform.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.14.1
+          terraform_wrapper: false
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
