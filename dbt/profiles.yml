@@ -1,0 +1,14 @@
+# No secret here: oauth uses the gcloud login of whoever runs dbt
+# (`gcloud auth application-default login`), so this file is committed.
+albert:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: data-engineering-i2
+      dataset: "{{ env_var('DBT_DATASET') }}"     # your own dataset, e.g. dbt_cp: dbt WRITES every model there
+      location: europe-west1
+      threads: 4
+      # 50 MiB cap (docs/warehouse-tuning.md). Raise it for one run, on purpose: DBT_MAX_BYTES=...
+      maximum_bytes_billed: "{{ env_var('DBT_MAX_BYTES', '52428800') | int }}"

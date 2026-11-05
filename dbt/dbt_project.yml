@@ -1,0 +1,13 @@
+name: 'albert'
+version: '1.0.0'
+profile: 'albert'
+
+# Views up to silver, tables for gold: docs/adr/0005-materialisations.md
+models:
+  albert:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table

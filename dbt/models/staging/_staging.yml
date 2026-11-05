@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "One row per real order. GRAIN: order_id."
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+      - name: order_date
+        tests: [not_null]
+  - name: stg_order_items
+    description: "One row per order line, twins included (removed by the join to stg_orders). GRAIN: (order_id, p_id)."
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [order_id, p_id]
+  - name: stg_product
+    description: "One row per product. GRAIN: p_id."
+    columns:
+      - name: p_id
+        tests: [unique, not_null]
+  - name: stg_review
+    description: "One row per review. GRAIN: review_id."
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+      - name: rating
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+  - name: stg_product_reviews
+    description: "One row per (product, review). GRAIN: review_id (a review is about one product)."
+    columns:
+      - name: review_id
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments: {to: ref('stg_review'), field: review_id}
+  - name: stg_customer_shipping
+    description: "One row per (customer, address). GRAIN: address_id."
+    columns:
+      - name: address_id
+        tests: [unique, not_null]
+  - name: stg_shipping_details
+    description: "One row per address, country only. GRAIN: address_id."
+    columns:
+      - name: address_id
+        tests: [unique, not_null]
+      - name: country
+        tests: [not_null]
