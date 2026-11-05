@@ -101,11 +101,26 @@ Four is the number that gets applied: with more than six, people leave keys out.
 
 ### The alert, and what it does not do
 
-**BUDGET ALERT: TO FILL FROM THE BILLING CONSOLE** (threshold, who receives it).
-Whatever its numbers, it **does not stop** anything: it emails at a threshold and the
-spend keeps going past it. What stops a query is `maximum_bytes_billed`
-(`docs/warehouse-tuning.md` §5), which refuses instead of reporting, at the price of
-breaking the pipeline rather than the bill.
+**A budget exists on the project's billing account but we cannot read it.** The
+course says it was created before we logged in; the project is on billing account
+`0192F3-70E18D-2F5B30`. Opening its budgets page in the console (2026-11-05, as
+`cpietri@albertschool.com`) answers "You need additional access": `billing.accounts.get`,
+`billing.budgets.list` and `billing.resourceAssociations.list` are missing, and the
+role that holds them is Billing Account Viewer (`roles/billing.viewer`, read-only).
+From the terminal, `gcloud billing budgets list` fails first on a disabled Cloud
+Billing Budget API in the shared project, which we did not enable. So **we do not know
+its amount, its thresholds or who receives it**, and we have not set a threshold of
+our own: the billing account is the school's, not ours.
+
+**What the alert does not do, whatever its numbers:** it **does not stop** anything.
+It emails at a threshold and the spend keeps going past it, by any amount. What stops
+a query is `maximum_bytes_billed` (`docs/warehouse-tuning.md` §5), which **refuses**
+instead of reporting, at the price of breaking the pipeline rather than the bill.
+That is the only spending control we own, and it is per query, not per day.
+
+**What we would ask for:** Billing Account Viewer for the group, so that the people
+who spend can read the budget that watches them, and a named recipient for its
+emails. Until then, the budget cannot be called attributable to anyone in the group.
 
 ### The largest cost, and its shape
 
