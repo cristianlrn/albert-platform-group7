@@ -35,7 +35,7 @@ rewards that optimisation would be rewarding a number nobody pays.
 |---|---|---|
 | **Caps where money can leave, a low budget alert, one ledger** | Each control matches a measured way to lose money; cheap to run; the alert catches what the caps miss | A budget alert only notifies, it stops nothing |
 | Hard stop: a budget that disables billing at a threshold | The only true ceiling | Disabling billing takes the project down, data included, for everyone; needs billing-admin rights we do not have |
-| No controls, rely on the free tier | Nothing to maintain | The flush incident was a real $13 a month for a bug found by chance; the free TiB hides a query on a large table until it is large |
+| No controls, rely on the free tier | Nothing to maintain | The flush rule was a real exposure of up to $13 a month (L03); the free TiB hides a query on a large table until it is large |
 | Tag and chase every resource's cost to the cent | Full attribution | At $0.003 a month the attribution costs more than what it attributes |
 
 ## Decision
