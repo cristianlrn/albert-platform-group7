@@ -4,7 +4,10 @@ version: 2
 # Every column is text (ADR-0002): staging casts.
 #
 # Freshness is read from BigQuery's table metadata (last load), not from a column:
-# it says when the table was last loaded, which is what can go wrong.
+# it says when the table was last loaded, which is what can go wrong. Its limit:
+# last-modified resets on ANY write (a CREATE OR REPLACE, or re-loading the same
+# file), so a reload of old data looks fresh. It proves a load ran, not that the
+# data is new; a column like MAX(order_date) would, once orders arrive daily.
 # Today these tables are the one-off copies of 2026-10-13, so `dbt source freshness`
 # reports orders STALE. That is true: nothing reloads warehouse_group7 until the
 # pipeline is scheduled (L07).
