@@ -62,6 +62,12 @@ No changes. Your infrastructure matches the configuration.
   work, not part of the platform. Declaring them would make one person's experiment a
   group resource.
 
+- **Changing `warehouse_group7` itself.** We hold Data Editor on it, which is enough
+  to import and read it, and to write its tables, but not `bigquery.datasets.update`.
+  The labels of L09 applied on the bucket and on `dbt_airflow` and were refused here
+  with a 403; the dataset's owner applies that one change. A resource the group
+  shares with its owner is a resource only the owner can change through Terraform.
+
 ## A drift, caused and caught
 
 **Caused:** outside Terraform, a table expiration of one day was set on `dbt_airflow`
