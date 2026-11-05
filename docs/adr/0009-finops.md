@@ -23,8 +23,10 @@ except the dbt line, measured on 2026-11-05.
 | A careless four-table `SELECT *` | would bill 61.9 MB; stopped by the 50 MiB cap | `docs/warehouse-tuning.md` §5 |
 
 Two readings of that table decide everything. First, **the bill is dominated by
-how data is written and read, not by how much there is**: the one real incident (the
-flush rule) cost 59 times what the fix costs, with the same bytes stored. Second,
+how data is written and read, not by how much there is**: the exposure we found
+(the flush rule) would have cost up to 59 times what the fix costs, with the same bytes
+stored. That $13 is a maximum computed from the number of writes, not a bill: we cannot
+read the bill, so nobody saw that money leave. Second,
 **the optimisation we measured does not change the bill at our size**: it saves bytes
 processed, and BigQuery bills at least 10 MiB per table anyway. A FinOps rule that
 rewards that optimisation would be rewarding a number nobody pays.
@@ -53,7 +55,7 @@ rewards that optimisation would be rewarding a number nobody pays.
    (`docs/costs.md` L09). So no threshold is decided here: **we ask the teaching team
    for Billing Account Viewer and for a named recipient of the budget's emails.** If
    we were free to set one, $5 a month with notifications at $1 and $5 would fit the
-   figures above (the $13 incident, at $0.43 a day, crosses $1 in 3 days and $5 in
+   figures above (the $13 maximum, at $0.43 a day, crosses $1 in 3 days and $5 in
    12), as a proposal, not a setting. An alert only notifies and stops nothing.
    **Until it exists, the control is the number ADR-0004 already names: billed TiB a
    month from `INFORMATION_SCHEMA.JOBS_BY_USER`, read weekly.** That view shows only
@@ -75,16 +77,16 @@ rewards that optimisation would be rewarding a number nobody pays.
    bought or scheduled (the nightly `dbt build` is the next one).
 5. **Optimisations are reported in billed bytes first.** A before/after in bytes
    processed (the partitioning ÷ 12.8) is written next to the billed figure, and the
-   ledger says which one moved. The saving that moved the bill in this project is the
-   flush rule, not the partitioning.
+   ledger says which one moved. The saving that would have moved the bill in this project is
+   the flush rule (a computed maximum, not a read bill), not the partitioning.
 
 ## Consequences
 
 - **Easier:** a surprise has three places to be caught (the cap on the query, the
-  rule on the write, the alert on the month), each tied to an incident we can point at.
+  rule on the write, the alert on the month), each tied to an exposure we measured.
   The ledger answers "what does the platform cost" in one page.
 - **Harder:** the alert and the labels only work if someone reads the notification and
-  keeps the two label keys true. Nothing in the pipeline enforces either, except
+  keeps the four label keys true. Nothing in the pipeline enforces either, except
   Terraform drift for the labels.
 - **To watch:** the cap is a per-query limit. Many allowed queries (a dashboard
   refreshing every minute) are not stopped by it; that is the case the alert and the
