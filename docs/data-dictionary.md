@@ -78,7 +78,7 @@ Every legacy table also has `_csv_index`, pandas' index column from the export
 
 | Table | Column | Source type | Meaning | PII |
 |---|---|---|---|---|
-| orders | order_id | integer | Order ID, unique. **Every order appears twice** under two different `order_id`s (twin 0–4 days later, same buyer and lines): dedupe on a business key, not on this column | — |
+| orders | order_id | integer | Order ID, unique. **Every order appears twice** under two different `order_id`s (twin 0–4 days later, same buyer and lines). The twin of order N is order N + 111322, so the real orders are `order_id <= 111322` (checked in `warehouse/03_checks.sql`, applied in `stg_orders`) | — |
 | orders | buyer_id | varchar(40) | FK → buyer | 🟡 |
 | orders | discount_id | integer | Always empty | — |
 | orders | payment_id | integer | Saved card used, FK → payment_details | 🟡 |

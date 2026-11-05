@@ -45,3 +45,5 @@ sources:
         description: "Legacy export only. Used for the buyer's default address."
       - name: shipping_details
         description: "Legacy export only. PERSONAL DATA (street, city, zip, phone): staging keeps country only."
+      - name: mv_daily_demand
+        description: "Materialised view of warehouse/ (#9), built from bronze by hand. Not an input of the models: only the reconciliation test reads it."

@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: int_buyer_country
+    description: "One row per buyer: country of the default address. GRAIN: buyer_id."
+    columns:
+      - name: buyer_id
+        tests: [unique, not_null]
+      - name: country
+        tests: [not_null]
+  - name: int_product_ratings
+    description: "One row per product with at least one review. GRAIN: p_id."
+    columns:
+      - name: p_id
+        tests: [unique, not_null]
+      - name: avg_rating
+        tests:
+          - dbt_utils.accepted_range:
+              arguments: {min_value: 1, max_value: 5}
