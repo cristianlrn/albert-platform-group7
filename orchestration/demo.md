@@ -1,5 +1,9 @@
 # The live demo: run, poison, the gate fires, fix, green
 
+> **If the live demo does not start in front of the jury, we say what the gate did on 5 Nov
+> (FAIL 1, SKIP 20, marts unchanged, the false green first) from `docs/orchestration.md`, and
+> we do not debug live.**
+
 Rehearsed on 2026-11-05 on Colin's Mac. Total on screen: **about 3 minutes** if nobody
 waits for the retries. All timings were measured, not guessed.
 
