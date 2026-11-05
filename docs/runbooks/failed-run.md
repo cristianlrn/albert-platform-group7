@@ -5,6 +5,11 @@ Colin's Mac (UI `http://localhost:8080`, login `airflow`/`airflow`), project
 `data-engineering-i2`. Allow 15 minutes. Written from the failures of the week it was
 built, not from theory.
 
+> **Never expose this Airflow outside the Mac.** Its UI uses the course's default login
+> (`airflow`/`airflow`) and the scheduler mounts the Docker socket, which is root on the host:
+> anyone who reaches the UI can run any container. The UI listens on `localhost` only; keep it
+> there. We say it ourselves as a limit.
+
 ## 1. How do I know something is wrong?
 
 A line appears in `~/de/l07/logs/alerts.log` (on the Mac that runs Airflow):

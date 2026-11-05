@@ -14,7 +14,7 @@ from airflow.providers.docker.operators.docker import DockerOperator
 from airflow.sdk import DAG, Param
 from docker.types import Mount
 
-IMAGE = "colinp20200/albert-g7-dbt:2026-11-06-2"  # a date tag, never latest (ADR-0006)
+IMAGE = "colinp20200/albert-g7-dbt:2026-11-06-3"  # a date tag, never latest (ADR-0006)
 ALERT_LOG = "/opt/airflow/logs/alerts.log"
 
 
@@ -43,7 +43,11 @@ with DAG(
     params={
         # Which bronze dbt reads. Only changed on purpose, to point the gate at a
         # poisoned COPY (never warehouse_group7 itself): docs/orchestration.md.
-        "bronze_schema": Param("warehouse_group7", type="string"),
+        # Only these two: the real bronze, or the drill's poisoned copy. Anything else is
+        # refused by the UI and by `airflow dags trigger`, not just by the runbook.
+        "bronze_schema": Param(
+            "warehouse_group7", type="string", enum=["warehouse_group7", "poison_cp"]
+        ),
     },
     default_args={
         # The retried thing is a BigQuery job: a delay shorter than a minute would
