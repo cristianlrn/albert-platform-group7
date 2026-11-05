@@ -183,10 +183,11 @@ One row per resource we own. Estimates are for one month at today's size.
 | Bucket `…-tfstate` (state, by hand) | Standard storage | $0.020/GiB-month (2026-10-13) | 12 KB | ~$0 |
 | Dataset `warehouse_group7` | BigQuery storage | $0.02/GiB-month (**unconfirmed**) | 138 MiB, 10 tables | $0.0027 |
 | Dataset `dbt_airflow` | storage, once the scheduler writes | $0.02/GiB-month (**unconfirmed**) | empty | $0 |
-| Queries (BigQuery on demand) | bytes billed | $7.50/TiB, first TiB free (course figure, 2026-10-13) | 4.87 GiB billed in 30 days (my jobs) | $0 |
-| Datasets `l04_cp`, `l05_cp`, `dbt_cp` (personal, unlabelled) | storage | $0.02/GiB-month (**unconfirmed**) | 170 + 45 + 39 MiB | $0.005 |
+| Queries (BigQuery on demand) | bytes billed | $7.50/TiB, first TiB free (course figure, 2026-10-13) | 4.87 GiB billed in 30 days (Colin's jobs) + 2.37 GiB (Cristian's, measured 2026-11-06) = 7.24 GiB, 0.007 TiB | $0 |
+| Datasets `l04_cp`, `l05_cp`, `dbt_cp` (Colin's, personal, unlabelled) | storage | $0.02/GiB-month (**unconfirmed**) | 170 + 45 + 39 MiB | $0.005 |
+| Dataset `dbt_cl` (Cristian's, personal, unlabelled) | storage | $0.02/GiB-month (**unconfirmed**) | 39 MiB, 14 tables and views | $0.0008 |
 | Docker Hub images (2 repos, 3 tags) | free public repositories | free (2026-11-05) | about 0.5 GiB compressed | $0 |
-| **Total** | | | | **≈ $0.011 a month** |
+| **Total** | | | | **≈ $0.012 a month** |
 
 Not in the ledger, because we cannot see them: the project's budget and the billing
 account (not ours), and the other groups' resources in the shared project.

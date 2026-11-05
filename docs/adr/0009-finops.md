@@ -45,18 +45,31 @@ rewards that optimisation would be rewarding a number nobody pays.
    `docs/warehouse-tuning.md` §5); the consumer's flush rule (`BATCH` or
    `MAX_WAIT` = 60 s, ADR-0003); and the lifecycle rules of the bucket
    (`infra/lifecycle.json`). These stop money; the rest only reports it.
-2. **A budget alert set far below any real spend, on the known worst case.** Budget
-   **$5 a month**, notifications at **$1** (about 300 times the expected spend) and at
-   **$5**. The known worst incident (up to $13 a month, $0.43 a day) would cross $1
-   in about 3 days and $5 in about 12. It is an alert, not a cap, and it is what
-   would catch a cost that has no cap yet. If we cannot create a budget in the
-   shared project (it needs billing rights, as the iam.serviceAccounts.create denial
-   did), the substitute is the number ADR-0004 already names: billed TiB a month
-   from `INFORMATION_SCHEMA.JOBS_BY_USER`, read once a week.
-3. **Labels with two keys**, no more: `layer` (`bronze`, `silver`, `gold`,
-   `platform`) and `owner` (a member's initials, or `team`). Enough to answer "which
-   layer cost this" and "who started this"; every extra key is one to keep true.
-   Applied through Terraform (step 8), so a resource without them shows as drift.
+2. **A budget alert is wanted, and today we can neither read nor create one.** A
+   budget exists on the project's billing account, set by the teaching team, but
+   our roles miss `billing.accounts.get`, `billing.budgets.list` and
+   `billing.resourceAssociations.list` (the role that holds them is Billing Account
+   Viewer), and the Cloud Billing Budget API is not enabled in the shared project
+   (`docs/costs.md` L09). So no threshold is decided here: **we ask the teaching team
+   for Billing Account Viewer and for a named recipient of the budget's emails.** If
+   we were free to set one, $5 a month with notifications at $1 and $5 would fit the
+   figures above (the $13 incident, at $0.43 a day, crosses $1 in 3 days and $5 in
+   12), as a proposal, not a setting. An alert only notifies and stops nothing.
+   **Until it exists, the control is the number ADR-0004 already names: billed TiB a
+   month from `INFORMATION_SCHEMA.JOBS_BY_USER`, read weekly.** That view shows only
+   the caller's own jobs (the project-wide view is denied: no `jobs.listAll`), so
+   each member reads their own number and the group figure is the sum. Measured for
+   the last 30 days on 2026-11-06: **4.87 GiB (Colin) + 2.37 GiB (Cristian) = 7.24 GiB
+   = 0.007 TiB**, inside the free TiB.
+3. **Labels with four keys, applied through Terraform** (`infra/terraform/main.tf`,
+   convention in `docs/costs.md`): `team`, `environment`, `pipeline` (`bronze`,
+   `warehouse`, `scheduler`, `terraform`) and `lesson`. They answer "who to ask",
+   "what may be broken", "which flow cost this" and "why does this exist". They
+   replace the two keys (`layer`, `owner`) proposed in the first version of this ADR:
+   `pipeline` does the work of `layer`, `team` that of `owner`, and the two documents
+   must say the same thing. They are in force on the bucket, `dbt_airflow` and (since
+   2026-11-06) `warehouse_group7`; nothing enforces them on a resource made in the
+   console, and personal datasets are not labelled.
 4. **One ledger, `docs/costs.md`, extended every lesson**, with the same three
    columns as now: item, quantity, cost. A line is added when something new is
    bought or scheduled (the nightly `dbt build` is the next one).
@@ -75,7 +88,8 @@ rewards that optimisation would be rewarding a number nobody pays.
   Terraform drift for the labels.
 - **To watch:** the cap is a per-query limit. Many allowed queries (a dashboard
   refreshing every minute) are not stopped by it; that is the case the alert and the
-  billed-TiB number are for.
+  billed-TiB number are for. Until the alert exists, nobody is notified: the weekly
+  reading of two numbers is a person's job.
 
 **What would change our mind:** the weekly billed-TiB number above 20 TiB for two
 months (ADR-0004) moves us to the capacity question, not to more labels. A real spend
