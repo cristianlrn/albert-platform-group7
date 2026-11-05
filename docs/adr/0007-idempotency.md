@@ -16,9 +16,9 @@ Facts, measured on 2026-11-05:
 
 | What | Value |
 |---|---|
-| Input | seven bronze tables of about 140 MB in all, unchanged between runs (one-off copies of 2026-10-13) |
+| Input | seven bronze tables, about 100 MB in all, unchanged between runs (one-off copies of 2026-10-13) |
 | A full `dbt build` | 25 seconds, 61 nodes (14 models, 47 tests) |
-| Runs of the same build on the same input | 6 (2 scheduled/manual, 1 false-green drill, 3 back-fill), tables at 204,280 and 203,430 rows each time |
+| Runs of the same build on the real input | 5 successful (1 scheduled, 1 manual that was the false-green drill, 3 back-fill), tables at 204,280 and 203,430 rows each time |
 | Does BigQuery enforce uniqueness | no: a primary key would be a claim |
 
 ## Options considered

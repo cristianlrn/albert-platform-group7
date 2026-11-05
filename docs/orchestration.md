@@ -23,7 +23,7 @@ same tables).
 
 | Task | What it writes | Why running it twice is safe |
 |---|---|---|
-| `dbt_build` | the 14 models of `dbt/` (7 staging and 2 intermediate views, 5 mart tables) in `dbt_airflow` | Views and tables are written with `CREATE OR REPLACE` from the full input: the second run replaces the first with the same result. **No increment and no append**, so no key to get wrong. Measured: two scheduled and manual runs on the same data left `fct_order_items` at 204,280 rows and `fct_daily_demand` at 203,430 both times |
+| `dbt_build` | the 14 models of `dbt/` (7 staging and 2 intermediate views, 5 mart tables) in `dbt_airflow` | Views and tables are written with `CREATE OR REPLACE` from the full input: the second run replaces the first with the same result. **No increment and no append**, so no key to get wrong. Measured: five successful runs on the same data (one scheduled, one manual, three back-fill) left `fct_order_items` at 204,280 rows and `fct_daily_demand` at 203,430 each time |
 
 The mechanism is the rebuild, not a constraint: BigQuery does not enforce uniqueness, so
 a primary key would be a claim and not a mechanism. What breaks it: a **partial** write.
