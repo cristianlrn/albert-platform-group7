@@ -52,6 +52,35 @@ teaching team. Review and merge them like any other change.
 - **Keep `docs/architecture.md` current.** It is the diagram you present at the
   defence.
 
+## Run the jobs in containers (L06)
+
+Assume Docker Desktop and nothing else. Both images are pinned (base by digest,
+every dependency by version), run as a non-root user and contain no secret. They are
+public on Docker Hub, tagged by build date ([ADR-0006](docs/adr/0006-image-tags.md)).
+
+```bash
+# dbt: builds the models into YOUR dataset (needs a gcloud login on the machine)
+gcloud auth application-default login
+docker run --rm -e DBT_DATASET=dbt_<your-initials> \
+  -v ~/.config/gcloud:/home/dbt/.config/gcloud:ro \
+  colinp20200/albert-g7-dbt:2026-11-05
+# expected last line: Done. PASS=24 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=24
+```
+
+```bash
+# ingestion: name the job to run; credentials come from your .env and gcloud login.
+# Not run end to end in this step (it needs the company database); the image itself
+# was checked: Python deps import, gcloud 588.0.0 present, user ingest, no .env inside.
+docker run --rm --env-file .env -e BUCKET=gs://data-engineering-i2-group7 \
+  -v ~/.config/gcloud:/home/ingest/.config/gcloud:ro \
+  colinp20200/albert-g7-ingest:2026-11-05 extract_orders.py
+```
+
+To rebuild instead of pulling, from the repository root:
+`docker build -f dbt/Dockerfile -t albert-dbt:dev .` (same with `ingestion/`).
+A rebuild gives a new digest; to run **exactly** a past build, pull it by digest
+([`docs/reproduce.md`](docs/reproduce.md)).
+
 ## Layout
 
 ```
