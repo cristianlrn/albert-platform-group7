@@ -62,7 +62,8 @@ re-run by every query that reads it, and is billed for **every table under it**.
 
 **What would change our mind:** a full `dbt build` taking **more than 10 minutes**,
 or a consumer needing data **fresher than an hour**. Then the large fact marts move
-to **incremental**, merged on their full grain (`unique_key=['p_id', 'order_date']`,
-never a part of it) with a 3-day look-back for late rows, plus a test that
+to **incremental**, merged on their full grain (for `fct_daily_demand`, product × delivery country ×
+day: `unique_key=['order_date', 'p_id', 'country']`, never a part of it, or two
+countries on the same product and day overwrite each other) with a 3-day look-back for late rows, plus a test that
 reconciles their totals with the order lines, because that is the layer where a
 wrong key loses data without an error.

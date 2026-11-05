@@ -42,9 +42,11 @@ erDiagram
 - The seller cannot be a dimension at this grain: an order line does not say
   which seller sold the product.
 - Duplicate orders must be removed in silver, or every count here doubles. The
-  twins have **different `order_id`s** (checked on the legacy export: 222,644
-  rows, 222,644 distinct ids, about 111,000 pairs sharing buyer, lines and a
-  0-4 day gap), so `order_id` cannot be the dedup key. Silver needs a business
-  key such as (`buyer_id`, line signature, date window), to be built in L05.
+  twins have **different `order_id`s** (222,644 rows, 222,644 distinct ids, 111,322
+  pairs sharing buyer, lines and a 0-4 day gap). Settled in L04-L05: the twin of
+  order N is order N + 111322, so the real orders are `order_id <= 111322`. The rule
+  lives in one place, `dbt/models/staging/stg_orders.sql` (evidence:
+  `warehouse/03_checks.sql`). A rule on buyer and basket was tried first and was
+  wrong on 2 orders.
 - Days with zero sales produce no row. The ML team must decide whether they
   want explicit zeros.
