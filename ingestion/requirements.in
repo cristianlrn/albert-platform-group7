@@ -1,0 +1,5 @@
+pandas
+pyarrow
+psycopg[binary]
+confluent-kafka
+jsonschema[format]

@@ -1,0 +1,32 @@
+# Written before the first build: protects every image built from this repo,
+# including the careless one. Patterns start with **/ so they apply in every folder.
+
+# Secrets: never in an image
+**/.env
+**/.env.*
+!**/.env.example
+**/*-key.json
+**/*credentials*.json
+**/service-account*.json
+
+# Local environments and caches
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+.git/
+**/.DS_Store
+
+# dbt local state: rebuilt inside the image
+**/target/
+**/dbt_packages/
+**/logs/
+**/.user.yml
+
+# Local data
+**/data/
+**/*.parquet
+**/_local_bronze/
+
+# iCloud conflict copies ("file 2.py")
+**/* 2.*
