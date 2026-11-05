@@ -6,9 +6,15 @@ course, plus the Docker provider: seven containers). Measured on 2026-11-05.
 
 ## What it runs
 
-One task, `dbt_build`: the dbt image of step 6 (`colinp20200/albert-g7-dbt:2026-11-06-2`, a date tag, never `latest`;
-digest `sha256:7ba5f0b009a91c8c3592cb8421e0778e3303f7ae3f5d3f8e3cee7b74797aa684`, the one
-with the schema variable), default command `build`, writing into `dbt_airflow` (created by
+One task, `dbt_build`: the dbt image of step 6, **`colinp20200/albert-g7-dbt:2026-11-06-3`**
+(a date tag, never `latest`), built from commit **`94dafd4`** (`main` after #20) with that
+commit recorded in the image (`org.opencontainers.image.revision`), digest
+`sha256:4ea59ff33c667318455b48eb0c8015637d6583b9b1eef78a42f3f630b3317175`. It has the same
+14 models as `2026-11-06` plus the schema variable, and `dbt build` inside it gives
+`PASS=61`. `2026-11-06` stays the **rollback**. The gate drill and the back-fill below ran
+on `2026-11-06-2`, the same code built a few hours earlier from a working tree that was not
+yet committed (digest `sha256:7ba5f0b0…`); `-3` replaces it only so that the digest can be
+tied to a commit. Default command `build`, writing into `dbt_airflow` (created by
 Terraform). `dbt build` runs each model and its tests together and **skips everything
 downstream of a failed test**, so the build is also the quality gate. The ingestion job
 is not in the DAG: it reads the company's PostgreSQL (`PG*` variables), which is not

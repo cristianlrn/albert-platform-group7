@@ -64,6 +64,7 @@ gcloud auth application-default login
 docker run --rm -e DBT_DATASET=dbt_<your-initials> \
   -v ~/.config/gcloud:/home/dbt/.config/gcloud:ro \
   colinp20200/albert-g7-dbt:2026-11-06
+# (the scheduler runs 2026-11-06-3: same models plus a schema variable; 2026-11-06 is the rollback)
 # expected last line: Done. PASS=61 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=61
 ```
 
