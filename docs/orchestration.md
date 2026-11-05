@@ -6,8 +6,9 @@ course, plus the Docker provider: seven containers). Measured on 2026-11-05.
 
 ## What it runs
 
-One task, `dbt_build`: the dbt image of step 6 (`colinp20200/albert-g7-dbt`, a date tag,
-never `latest`), default command `build`, writing into `dbt_airflow` (created by
+One task, `dbt_build`: the dbt image of step 6 (`colinp20200/albert-g7-dbt:2026-11-06-2`, a date tag, never `latest`;
+digest `sha256:7ba5f0b009a91c8c3592cb8421e0778e3303f7ae3f5d3f8e3cee7b74797aa684`, the one
+with the schema variable), default command `build`, writing into `dbt_airflow` (created by
 Terraform). `dbt build` runs each model and its tests together and **skips everything
 downstream of a failed test**, so the build is also the quality gate. The ingestion job
 is not in the DAG: it reads the company's PostgreSQL (`PG*` variables), which is not
