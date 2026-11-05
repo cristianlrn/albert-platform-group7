@@ -51,6 +51,11 @@ only turn green when the pipeline is scheduled (L07).
 - Days with no sale have no row in `fct_daily_demand`. `dim_date` carries every day
   of the period so that the ML team can build explicit zeros with a left join.
 - `orders_count` is **not additive** across products (one order can hold several).
+- 1,535 of the 42,858 products have no review, so `avg_rating` and `reviews_count`
+  are NULL in `dim_product` for them. A NULL is "no review", not a failure.
+- The reconciliation with `mv_daily_demand` depends on that hand-built view of
+  `warehouse/` (#9): if someone drops it, `fct_daily_demand_reconciles_with_warehouse_view`
+  fails for that reason, not because the data is wrong.
 - The seller is not a dimension: an order line does not say who sold it.
 
 ## Proof that the tests fail when they should
