@@ -46,8 +46,15 @@ sources:
         description: "Legacy export only. Used for the buyer's default address."
       - name: shipping_details
         description: "Legacy export only. PERSONAL DATA (street, city, zip, phone): staging keeps country only."
+
+  # Its own source, because a `schema:` on a single table is ignored by dbt 1.12.5: the
+  # source-level schema wins, and with bronze_schema pointing at a copy the test below
+  # looked for mv_daily_demand in the copy and failed for a reason unrelated to the data.
+  # Always the real view, even when marketplace points at a copy: the reconciliation test
+  # compares the copy's build with an independent build of the real data.
+  - name: warehouse_views
+    database: data-engineering-i2
+    schema: warehouse_group7
+    tables:
       - name: mv_daily_demand
-        # Always the real view, even when the others point at a copy: the reconciliation
-        # test compares the copy's build with an independent build of the real data.
-        schema: warehouse_group7
         description: "Materialised view of warehouse/ (#9), built from bronze by hand. Not an input of the models: only the reconciliation test reads it."
