@@ -14,7 +14,7 @@ from airflow.providers.docker.operators.docker import DockerOperator
 from airflow.sdk import DAG, Param
 from docker.types import Mount
 
-IMAGE = "colinp20200/albert-g7-dbt:2026-11-06-3"  # a date tag, never latest (ADR-0006)
+IMAGE = "colinp20200/albert-g7-dbt:2026-11-06-4"  # a date tag, never latest (ADR-0006)
 ALERT_LOG = "/opt/airflow/logs/alerts.log"
 
 
