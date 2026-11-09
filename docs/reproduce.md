@@ -59,10 +59,10 @@ Done. PASS=61 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=61
 Identical. The two runs print the same line, `PASS=61 WARN=0 ERROR=0 SKIP=0`, with the
 same dbt (1.12.5), because the image is the same bytes.
 
-**Which image the scheduler runs (2026-11-05):** `2026-11-06-3`, built from commit `94dafd4`
+**Which image the scheduler runs (2026-11-09):** `2026-11-06-4`, built from commit `41540f7`
 (`docker image inspect … org.opencontainers.image.revision`), same models plus the schema
 variable; `PASS=61` inside it. `2026-11-06`, reproduced above, stays the rollback. The
-reproduction transcript is for `2026-11-06`: the same procedure applies to `-3`, not repeated.
+reproduction transcript is for `2026-11-06`: the same procedure applies to `-4`, not repeated.
 
 ## 4. What this does not prove
 

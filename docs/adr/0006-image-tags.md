@@ -47,10 +47,11 @@ Facts that decide it:
   a digest cannot move. Today: dbt (2026-11-06) `sha256:1c7acd0e1f2008e61028219f9ae2a6ef3cdc18f51ab6c9853dd5c9be1d30a2ce`,
   ingestion `sha256:cfa70fcb5447daf340a0b18b5297532874f259273c055e7843ccb8ea6bd33b7e`.
 
-**In use by the scheduler:** `2026-11-06-3` (the 14 models of `2026-11-06` plus the schema
-variable, built from commit `94dafd4`, digest `sha256:4ea59ff3…`). **`2026-11-06` stays the
-rollback.** `2026-11-06-2` is the same code built before it was committed and is kept for
-now (the gate drill ran on it); it is the first tag the retention policy removes.
+**In use by the scheduler:** `2026-11-06-4` (the 14 models of `2026-11-06`, the schema variable
+and the `warehouse_views` fix of #25, built from commit `41540f7`, digest `sha256:639ce382…`).
+**`2026-11-06` stays the rollback.** `-2` (built before it was committed; the gate drill ran on
+it) and `-3` (commit `94dafd4`, before #25) are superseded and are the first tags the retention
+policy removes.
 
 ### Rolling back
 

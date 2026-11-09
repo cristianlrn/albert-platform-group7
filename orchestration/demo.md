@@ -12,7 +12,7 @@ waits for the retries. All timings were measured, not guessed.
 ```bash
 cd ~/de/l07 && docker compose up -d          # about 1 minute until the UI answers
 gcloud auth list                              # the school account must be valid (runbook, row 4)
-docker images | grep albert-g7-dbt            # 2026-11-06-3 present, so no pull in front of people
+docker images | grep albert-g7-dbt            # 2026-11-06-4 present, so no pull in front of people
 ./orchestration/demo/unpoison.sh              # start from a clean state (a no-op if poison_cp is absent)
 ```
 
@@ -46,7 +46,7 @@ on 5 Nov (`docs/orchestration.md`), or let one drill run the full 5 minutes befo
 |---|---|
 | UI does not answer | `docker compose up -d`, wait 1 minute. Still nothing: use the recorded numbers in `docs/orchestration.md` |
 | `Reauthentication failed` in the log | `gcloud auth login <school account>` in a terminal, then Clear the task (runbook, row 4) |
-| Step 3 passes green | It is the **false green**: check that the DAG uses `2026-11-06-3` (the image with the schema variable). Say it: it happened in the drill and is in the runbook |
+| Step 3 passes green | It is the **false green**: check that the DAG uses `2026-11-06-4` (the image with the schema variable). Say it: it happened in the drill and is in the runbook |
 | Everything fails at once | Say what the gate proved on 5 Nov (`FAIL 1`, `SKIP 20`, marts unchanged) from `docs/orchestration.md`, and move on. Do not debug live |
 
 ## Numbers to have in your head
