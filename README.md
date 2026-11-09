@@ -125,7 +125,7 @@ A rebuild gives a new digest; to run **exactly** a past build, pull it by digest
 ```
 docs/                architecture, flows, lineage, costs, governance, ADRs, runbooks
 ingestion/           connector, extractor, clickstream consumer (Dockerfile, requirements)
-dbt/                 sources, staging, intermediate, gold models and tests (Dockerfile)
+dbt/                 the course's transform/: sources, staging, intermediate, gold models and tests (Dockerfile)
 warehouse/           SQL of the base table, the materialised view and its checks
 orchestration/       the DAG and the live demo
 infra/               Terraform, lifecycle rules, IAM notes
