@@ -1,56 +1,67 @@
-# Albert's Marketplace data platform: group repo
+# Albert's Marketplace data platform (group 7)
 
-This repository is your group's data platform for **Albert's Marketplace**, the
-fictional European beauty marketplace of the Data Engineering & Cloud
-Infrastructure course (MSA-DAT09-02, Albert School).
+A platform that gives **one trusted number a day** to Albert's Marketplace, a European
+beauty marketplace: the units sold and the revenue **per product, per delivery country and per day**,
+built from the shop's production data, tested, and delivered to the analysts and to the ML team that
+forecasts demand. Group 7 of the Data Engineering & Cloud Infrastructure course (MSA-DAT09-02,
+Albert School).
 
-It starts almost empty. Every lesson adds a layer on top of the previous one. By
-the end of the course it holds the platform your group defends orally:
-- ingestion
-- a bronze, silver and gold warehouse
-- containerised jobs and orchestration
-- infrastructure as code
-- cost controls and a security baseline
+**The problem it solves.** The analysts queried the shop's live database, every report counted
+revenue its own way, and the export held every order twice (222,644 rows for 111,322 real orders):
+counting both gives €39.2 M, removing the twins gives **€19.6 M**. The platform fixes the definition
+once, tests it, and refuses to publish when a test fails.
+
+## What it does
+
+```
+Sources (PostgreSQL, Kafka clicks, legacy CSV)
+   -> bronze: Parquet in Cloud Storage, as delivered, secrets dropped by the connector
+   -> warehouse: BigQuery tables, partitioned, capped at 50 MiB billed per query
+   -> dbt: 7 staging views, 2 intermediate views, 5 gold tables, 61 checks (14 models + 47 tests)
+   -> consumers: analysts and the ML team read the gold tables only
+Airflow runs `dbt build` daily from a date-tagged image; Terraform declares the infrastructure.
+```
+
+The diagram and the layers are in [`docs/architecture.md`](docs/architecture.md); the flows in
+[`docs/data-flows.md`](docs/data-flows.md); the lineage in [`docs/lineage.md`](docs/lineage.md).
 
 ## Team
 
-| Name | GitHub | Role |
+| Name | GitHub | Built |
 |---|---|---|
-| Cristian Larrain | [@cristianlrn](https://github.com/cristianlrn) | Architecture, bronze layer and ingestion (L01-L03) |
-| Colin Pietri | [@colinpietri20](https://github.com/colinpietri20) | Review and data checks, consumer fixes |
-| | | |
-| | | |
+| Cristian Larrain | [@cristianlrn](https://github.com/cristianlrn) | Architecture and flows (L01), bronze layer (L02), ingestion (L03), daily-demand view (L04), gold layer and its tests (L05), FinOps decision (L09), erasure runbook (L10) |
+| Colin Pietri | [@colinpietri20](https://github.com/colinpietri20) | Warehouse tuning (L04), dbt project and staging (L05), images (L06), Airflow DAG (L07), Terraform (L08), labels and costs (L09), data classification (L10) |
 
-## How this repo grows
+## Decisions, and who answers for them
 
-| Lesson | What your group adds | Where |
-|---|---|---|
-| L01 · Architecture decision frame | Data-flow matrix, first ADR, architecture diagram v1, star schema sketch | `docs/` |
-| L02 · Object storage foundations | Bronze layer on Cloud Storage, data dictionary v1 | `docs/` |
-| L03 · Batch, streaming, CDC | Ingestion pipelines | `ingestion/` |
-| L04 · SQL warehouses | Warehouse tables, three costed queries | `docs/` |
-| L05 · dbt and the medallion pattern | Silver and gold models, tests | `dbt/` |
-| L06 · Packaging data jobs | Dockerfiles for the ingestion job and dbt | `ingestion/`, `dbt/` |
-| L07 · Airflow | A scheduled DAG | `orchestration/` |
-| L08 · Terraform | The platform as code, `terraform plan` in CI | `infra/`, `.github/workflows/` |
-| L09 · FinOps | Labels, a budget alert, one measured optimisation | `infra/`, `docs/` |
-| L10 · Security and governance | Least-privilege access, PII redaction, data classification | `infra/`, `dbt/`, `docs/` |
+Ten decision records in [`docs/adr/`](docs/adr/). Each is **claimed by a member who did not write it**:
+that member can state what we decided, what it costs us and what would change our mind.
 
-Starter files for later lessons arrive as **pull requests** opened by the
-teaching team. Review and merge them like any other change.
+| ADR | Decision | Written by | Defended by |
+|---|---|---|---|
+| [0001](docs/adr/0001-target-architecture.md) | Two tiers: Cloud Storage bronze, BigQuery silver and gold | Cristian | Colin |
+| [0002](docs/adr/0002-bronze-layout.md) | One snappy Parquet file per table, partitioned by ingestion date | Cristian | Colin |
+| [0003](docs/adr/0003-ingestion-modes.md) | Incremental batch for the database, streaming for clicks, CDC deferred | Cristian | Colin |
+| [0004](docs/adr/0004-warehouse-pricing.md) | BigQuery on demand, with a per-query bytes cap | Colin | Cristian |
+| [0005](docs/adr/0005-materialisations.md) | Views for staging, tables for gold marts | Colin | Cristian |
+| [0006](docs/adr/0006-image-tags.md) | Date tags on Docker Hub, three-tag retention | Colin | Cristian |
+| [0007](docs/adr/0007-idempotency.md) | Full rebuild, not merge | Colin | Cristian |
+| [0008](docs/adr/0008-remote-state.md) | Terraform state in a versioned GCS bucket | Colin | Cristian |
+| [0009](docs/adr/0009-cost-attribution.md) | Caps where cost escapes, labels, a ledger, a budget alert still to obtain | Cristian | Colin |
+| [0010](docs/adr/0010-data-classification.md) | Classify columns, grant on the class | Colin | Cristian |
 
-## How we work
+## Run it
 
-- **Every change goes through a pull request,** reviewed by another member
-  before it reaches `main`.
-- **One decision, one ADR** in `docs/adr/`. Every member writes at least one. At
-  the oral defence, each of you defends a technical choice unprepared.
-- **The commit history is graded.** Commit in small steps, with messages that
-  say why.
-- **Never commit secrets:** no `.env` files, no service-account keys.
-  `.gitignore` blocks the usual names; it cannot catch everything.
-- **Keep `docs/architecture.md` current.** It is the diagram you present at the
-  defence.
+Everything that touches Google Cloud needs `gcloud auth login` and `gcloud auth application-default login`
+on the machine (the project is `data-engineering-i2`, region `europe-west1`).
+
+- **dbt, in a container**: see below (61 checks expected).
+- **Infrastructure**: `plan` and `apply` with Terraform in a container, [`docs/infra.md`](docs/infra.md).
+- **The scheduled pipeline**: DAG `marketplace_daily` in [`orchestration/dags/`](orchestration/dags/); the
+  demo (run, poison, the gate fires, fix) is [`orchestration/demo.md`](orchestration/demo.md); when a run
+  fails, [`docs/runbooks/failed-run.md`](docs/runbooks/failed-run.md).
+- **A slow or costly query**: [`docs/runbooks/slow-query.md`](docs/runbooks/slow-query.md).
+- **Erase a customer**: [`docs/runbooks/erasure.md`](docs/runbooks/erasure.md).
 
 ## Run the jobs in containers (L06)
 
@@ -82,18 +93,44 @@ To rebuild instead of pulling, from the repository root:
 A rebuild gives a new digest; to run **exactly** a past build, pull it by digest
 ([`docs/reproduce.md`](docs/reproduce.md)).
 
+## Where to look
+
+| Question | File |
+|---|---|
+| What is each column, and how sensitive? | [`docs/data-dictionary.md`](docs/data-dictionary.md), [`docs/governance.md`](docs/governance.md) |
+| What does it cost? | [`docs/costs.md`](docs/costs.md), [`docs/warehouse-tuning.md`](docs/warehouse-tuning.md) |
+| Which rules do the tests enforce? | [`docs/acceptance-criteria.md`](docs/acceptance-criteria.md) |
+| How is a build reproduced from nothing? | [`docs/reproduce.md`](docs/reproduce.md) |
+| What goes wrong during ingestion? | [`docs/ingestion-failure-modes.md`](docs/ingestion-failure-modes.md) |
+
+## Limits we say ourselves
+
+- The failure alert is a line in a log file on one machine; a real alert needs a credential we do not have.
+- The scheduler runs on one member's laptop with that member's login: we could not create service accounts.
+- A budget alert could not be created or read with our roles (asked of the teaching team, [`docs/costs.md`](docs/costs.md)).
+- The legacy bronze export still holds plain-text passwords and card data as files; access is restricted,
+  erasing them is the owner's decision ([`docs/runbooks/erasure.md`](docs/runbooks/erasure.md)).
+- The whole class can read our warehouse and bucket through project-level groups ([`docs/governance.md`](docs/governance.md)).
+
+## How we work
+
+- **Every change goes through a pull request,** reviewed by another member before it reaches `main`.
+- **One decision, one ADR** in `docs/adr/`.
+- **Never commit secrets:** no `.env` files, no service-account keys. `.gitignore` blocks the usual names;
+  the whole history was scanned for keys, tokens and state files on 2026-11-09 and holds none.
+- **Keep `docs/architecture.md` current.** It is the diagram we present.
+
 ## Layout
 
 ```
-docs/
-  architecture.md    target architecture and medallion layers
-  data-flows.md      data-flow matrix
-  adr/               architecture decision records
-  model/             dimensional model sketches
-ingestion/           from L03
-dbt/                 from L05
-orchestration/       from L07
-infra/               from L08
+docs/                architecture, flows, lineage, costs, governance, ADRs, runbooks
+ingestion/           connector, extractor, clickstream consumer (Dockerfile, requirements)
+dbt/                 the course's transform/: sources, staging, intermediate, gold models and tests (Dockerfile)
+warehouse/           SQL of the base table, the materialised view and its checks
+orchestration/       the DAG and the live demo
+infra/               Terraform, lifecycle rules, IAM notes
+.github/workflows/   fmt and validate on every pull request
+exercises/           individual hand-ins kept in the repository
 ```
 
 ## Data
