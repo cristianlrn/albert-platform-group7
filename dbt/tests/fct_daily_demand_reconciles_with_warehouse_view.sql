@@ -7,7 +7,7 @@ WITH dbt AS (
 ),
 view_ AS (
   SELECT SUM(units_sold) AS units, SUM(revenue_eur) AS revenue, COUNT(*) AS row_count
-  FROM {{ source('marketplace', 'mv_daily_demand') }}
+  FROM {{ source('warehouse_views', 'mv_daily_demand') }}
 )
 SELECT * FROM dbt, view_
 WHERE dbt.units != view_.units
