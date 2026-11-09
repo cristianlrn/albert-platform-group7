@@ -1,7 +1,7 @@
 # Architecture
 
-> Update this page at the end of every lesson. It is the diagram you present at
-> the oral defence.
+> Updated at the end of every lesson. This is the diagram we present at the oral defence.
+> Current as of **2026-11-09** (after L09; L10 is in review, see the change log).
 
 ## Context
 
@@ -13,50 +13,66 @@ freshness is enough for both. The platform must not load the shop's database,
 must keep history, and must keep personal and payment data out of analysts'
 reach (GDPR). A small team runs it on Google Cloud, within a student budget.
 
-## Target architecture
+## Target architecture, as built
 
 ```mermaid
 flowchart LR
   subgraph Source["Source: Albert's Marketplace"]
     pg[("PostgreSQL<br/>marketplace")]
     kafka[["Kafka<br/>clickstream"]]
+    csv[/"Legacy CSV export<br/>27 files"/]
   end
   subgraph Lake["Cloud Storage · gs://data-engineering-i2-group7 · europe-west1"]
-    bronze[("Bronze · built L02-L03<br/>legacy_csv/TABLE/ingest_date=…<br/>postgres/STREAM/ingest_date=…<br/>clickstream/dt=…<br/>snappy Parquet · lifecycle 90/365 d<br/>read: group 7 + project viewers")]
+    bronze[("Bronze<br/>legacy_csv · postgres · extractor · clickstream<br/>snappy Parquet · lifecycle 90/365 d")]
     dlq[("bronze/_dlq<br/>rejected events")]
   end
-  subgraph WH["BigQuery · europe-west1"]
-    silver[("Silver<br/>deduplicated, typed, no secrets")]
-    gold[("Gold<br/>marts: daily demand, revenue")]
+  subgraph WH["BigQuery · warehouse_group7"]
+    native[("Native tables<br/>copies of bronze (text)<br/>fct_order_lines · mv_daily_demand<br/>50 MiB billed cap per query")]
   end
-  csv[/"Legacy CSV export<br/>27 files, 206 MB"/]
-  csv -.->|"L02 one-off: land_bronze.py"| bronze
-  pg -->|"connector/sync.py<br/>incremental batch, 9 streams<br/>no pwd, card_no, cvv"| bronze
+  subgraph DBT["BigQuery · dbt_airflow · dbt build: 14 models, 47 tests"]
+    stg["Staging views (7)<br/>one fix per defect"] --> inter["Intermediate views (2)"] --> gold[("Gold tables (5)<br/>fct_daily_demand · fct_order_items<br/>dim_product · dim_country · dim_date")]
+  end
+  csv -.->|"land_bronze.py (one-off)"| bronze
+  pg -->|"connector: incremental batch<br/>no pwd, card_no, cvv"| bronze
   pg -->|"extract_orders.py<br/>cursor order_date, inclusive"| bronze
-  kafka -->|"consume_clickstream.py<br/>at least once, by event_time"| bronze
+  kafka -->|"consume_clickstream.py<br/>at least once"| bronze
   kafka -->|"invalid events"| dlq
-  bronze --> silver --> gold
+  bronze -->|"native load (L04)"| native
+  native --> stg
   gold --> bi["Analysts / BI"]
   gold --> ml["ML team"]
+  air["Airflow DAG marketplace_daily<br/>daily, retries, failure alert (a log line today)"] -->|"runs the dbt image<br/>date tag, never latest"| DBT
+  tf["Terraform<br/>state in a versioned GCS bucket"] -.->|"declares"| Lake
+  tf -.->|"declares"| WH
+  tf -.->|"declares"| DBT
 ```
 
+Dotted lines: Terraform declares the bucket and the datasets. A failed dbt test stops the gold tables from being replaced: readers keep the last good build.
 Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 
 ## Layers
 
 | Layer | What lands here | What it guarantees | Who reads it |
 |---|---|---|---|
-| Bronze | Extracts of the source tables exactly as delivered, duplicates included, every column as text, in `gs://data-engineering-i2-group7/bronze/` ([dictionary](data-dictionary.md)) | Nothing that arrived is lost, and it is never modified | The platform's own jobs only |
-| Silver | One row per real order, typed columns, conformed keys; passwords and card data removed | One agreed version of each fact | Data engineers, analytics engineers |
-| Gold | Tables that answer a named question, e.g. `fct_daily_demand` | Ready to use without further cleaning, tested | Analysts, BI, ML team |
+| Bronze | Extracts exactly as delivered, duplicates included, every column as text, in `gs://data-engineering-i2-group7/bronze/` ([dictionary](data-dictionary.md)); secret columns dropped by the connector, except in the legacy export (`bronze/legacy_csv/`), which still holds them (see [governance](governance.md)) | Nothing that arrived is lost, and it is never modified | The platform's own jobs only |
+| Warehouse | Native BigQuery copies of bronze, the base table `fct_order_lines` (partitioned by month, clustered by product) and the materialised view `mv_daily_demand` | One cost model: on demand, capped at 50 MiB billed per query ([ADR-0004](adr/0004-warehouse-pricing.md)) | The dbt job, and us |
+| Silver (dbt staging and intermediate views) | One row per real order (the twin rule `order_id <= 111322`), typed columns, one fix per named defect, passwords and card data absent | One agreed version of each fact | Data engineers |
+| Gold (dbt tables) | Tables that answer a named question, e.g. `fct_daily_demand` (product × delivery country × day) | Ready to use without further cleaning; the grain is tested ([acceptance criteria](acceptance-criteria.md)) | Analysts, BI, ML team |
 
 ## Decisions
 
-| ADR | Decision | Status |
-|---|---|---|
-| [0001](adr/0001-target-architecture.md) | Two-tier: Cloud Storage bronze + BigQuery silver/gold | accepted |
-| [0002](adr/0002-bronze-layout.md) | Bronze as snappy Parquet, one file per table, partitioned by `ingest_date` | accepted |
-| [0003](adr/0003-ingestion-modes.md) | Incremental batch for Postgres, streaming for clickstream, CDC deferred | accepted |
+| ADR | Decision |
+|---|---|
+| [0001](adr/0001-target-architecture.md) | Two tiers: Cloud Storage bronze, BigQuery silver and gold |
+| [0002](adr/0002-bronze-layout.md) | Bronze as snappy Parquet, one file per table, partitioned by `ingest_date` |
+| [0003](adr/0003-ingestion-modes.md) | Incremental batch for Postgres, streaming for clickstream, CDC deferred |
+| [0004](adr/0004-warehouse-pricing.md) | BigQuery on demand, with a per-query bytes cap |
+| [0005](adr/0005-materialisations.md) | Views for staging and intermediate, tables for gold marts |
+| [0006](adr/0006-image-tags.md) | Date tags on Docker Hub, three-tag retention |
+| [0007](adr/0007-idempotency.md) | Idempotency by full rebuild, not by merge |
+| [0008](adr/0008-remote-state.md) | Terraform state in a versioned GCS bucket |
+| [0009](adr/0009-cost-attribution.md) | Caps where cost escapes, labels, a ledger, a budget alert still to obtain |
+| 0010 | Classify the columns, grant on the class (in review, #27) |
 
 ## Change log
 
@@ -65,3 +81,10 @@ Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 | L01 | First version: target architecture |
 | L02 | Bronze bucket built: layout, lifecycle and access shown; legacy CSV landed |
 | L03 | Three automated paths into bronze (connector, extractor, Kafka consumer) and a DLQ |
+| L04 | Native BigQuery tables in `warehouse_group7`; base table, partitioning and clustering; materialised view; 50 MiB cap (ADR-0004) |
+| L05 | dbt project in `dbt/`: 7 staging views, 2 intermediate views, 5 gold tables, 61 checks (ADR-0005); the diagram now shows silver and gold as built |
+| L06 | The dbt and ingestion jobs as pinned, non-root images tagged by date (ADR-0006) |
+| L07 | Airflow DAG `marketplace_daily` runs the dbt image; retries, failure alert, quality gate fired, back-fill (ADR-0007) |
+| L08 | Bucket and datasets declared in Terraform, state in a versioned bucket, `prevent_destroy`, fmt and validate in CI (ADR-0008) |
+| L09 | Labels on every resource, costs ledger, caps and the open budget alert (ADR-0009) |
+| L10 | In review: erasure runbook (#26), data classification and access matrix (#27) |
