@@ -47,7 +47,7 @@ flowchart LR
   tf -.->|"declares"| DBT
 ```
 
-A failed dbt test stops the gold tables from being replaced: readers keep the last good build.
+Dotted lines: Terraform declares the bucket and the datasets. A failed dbt test stops the gold tables from being replaced: readers keep the last good build.
 Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 
 ## Layers
