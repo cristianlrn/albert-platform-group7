@@ -1,7 +1,7 @@
 # Architecture
 
 > Updated at the end of every lesson. This is the diagram we present at the oral defence.
-> Current as of **2026-11-09** (after L09; L10 is in review, see the change log).
+> Current as of **2026-11-09** (after L10, see the change log).
 
 ## Context
 
@@ -72,7 +72,7 @@ Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 | [0007](adr/0007-idempotency.md) | Idempotency by full rebuild, not by merge |
 | [0008](adr/0008-remote-state.md) | Terraform state in a versioned GCS bucket |
 | [0009](adr/0009-cost-attribution.md) | Caps where cost escapes, labels, a ledger, a budget alert still to obtain |
-| 0010 | Classify the columns, grant on the class (in review, #27) |
+| [0010](adr/0010-data-classification.md) | Classify the columns, grant on the class (exercised, not enforced here: [governance.md](governance.md) section 6) |
 
 ## Change log
 
@@ -87,4 +87,4 @@ Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 | L07 | Airflow DAG `marketplace_daily` runs the dbt image; retries, failure alert, quality gate fired, back-fill (ADR-0007) |
 | L08 | Bucket and datasets declared in Terraform, state in a versioned bucket, `prevent_destroy`, fmt and validate in CI (ADR-0008) |
 | L09 | Labels on every resource, costs ledger, caps and the open budget alert (ADR-0009) |
-| L10 | In review: erasure runbook (#26), data classification and access matrix (#27) |
+| L10 | Every column classified, access matrix, erasure runbook tested on a copy (#26, #27, ADR-0010); a policy tag created and tested on a synthetic table: it refuses nobody in this project, so the real columns are not tagged (#31) |
