@@ -4,7 +4,8 @@ Scope: every column of the two datasets group 7 owns in `data-engineering-i2`
 (`warehouse_group7` and `dbt_airflow`, 118 columns in 24 tables) read from
 `INFORMATION_SCHEMA.COLUMNS` on 2026-11-08. The bronze bucket keeps the classification of
 [`docs/data-dictionary.md`](data-dictionary.md) (🔴 secret, 🟠 personal, 🟡 pseudonymous), which
-this file maps onto the classes below. Personal data in bronze is the reason this file exists.
+this file maps onto the classes below (🔴 = `secret`, 🟠 = `pii.contact`, and `unclassified` for free
+text, 🟡 = `pii.pseudonymous`). Personal data in bronze is the reason this file exists.
 
 ## 1. The classes
 
@@ -15,7 +16,7 @@ this file maps onto the classes below. Personal data in bronze is the reason thi
 | `pii.pseudonymous` | An identifier that links to a person once joined with the customer tables | `buyer_id`, `c_id`, `payment_id` |
 | `pii.contact` | Directly identifies or contacts a person | street, town, region, postcode, phone |
 | `unclassified` | **Free text. We cannot tell what is in it, so we do not claim it is clean** | `review.r_desc`, `review.title`, `product.p_desc` |
-| `secret` | Must never reach the warehouse | passwords, card numbers, CVV, expiry (excluded at the connector, `ingestion/connector/streams.json`) |
+| `secret` | Must never reach the warehouse | passwords, card numbers, CVV, expiry. Excluded by the connector (`ingestion/connector/streams.json`), **but still in the files of `bronze/legacy_csv/`** (§5) |
 
 **Owner.** Every column below is owned by **group 7**, and the role that answers questions
 about it is the data engineer who loaded or modelled it: Cristian for the bronze copies and the
@@ -319,7 +320,17 @@ is not evidence that nothing else reads it. The evidence is the code.
   same (`projectViewer` reads it). We cannot see who is in those groups, and the project-level
   bindings are denied to us. **This is the biggest gap in the file**, larger than any tag: a
   policy tag on `phone` does not matter if the table itself is open to the class.
-- **Bronze still holds personal data in its Parquet files** (customer names, emails, addresses,
-  phones). Tags apply to BigQuery columns; they do not reach the bucket.
+- **Bronze still holds personal data and secrets in its Parquet files.** The legacy export in
+  `bronze/legacy_csv/` has `customer` (name, email, phone and the **password in plain text**) and
+  `customer_payment` → `payment_details` (**card number, CVV**, expiry), and none of that is in
+  BigQuery (found by scanning the 29 tables, `docs/runbooks/erasure.md` §2). The connector's
+  output in `bronze/postgres/` leaves the secrets out but keeps names, emails and phones. This is the
+  `secret` class sitting in the bucket the whole class can read: the most serious line of this file.
+  Policy tags apply to BigQuery columns; they do not reach the bucket.
+- **Nobody can be refused a look at the query history.** `INFORMATION_SCHEMA.JOBS` keeps the text of
+  every query for 180 days, including a statement that names a person and the token that replaced
+  them (`docs/runbooks/erasure.md` §6, item 5). A token in an `UPDATE` is pseudonymisation, not
+  anonymisation, until we restrict who may read the job history, which we cannot do from this
+  project.
 - **Free text stays unclassified.** We did not scan the reviews for personal data.
 - **No column-level audit.** We could not show who read what.
