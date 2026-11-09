@@ -305,15 +305,8 @@ the five contact columns breaks no model. The audit log did not help: its query 
 entry for the table in 30 days (a job by Cristian on 2026-10-30) and none by query text, so it
 is not evidence that nothing else reads it. The evidence is the code.
 
-**Status on 2026-11-09: classified, not enforced.** The design is in ADR-0010: a taxonomy
-`group7-data-classification` with one policy tag `pii_contact` (a display name cannot contain a dot),
-attached to the five columns, with Fine-Grained Reader given to the two group members only. It is
-**not applied**: tagging takes effect immediately for everyone, including the dataset's owner, so
-it waits for his agreement, and it will be added to `infra/terraform/` in its own pull request
-with the proof that a read of `phone` is refused. Until then the five columns have a class and
-no technical protection, which is the honest state of this file. Taxonomies can be created in
-this project (another group has one: `taxonomies list` works), so the obstacle is a decision,
-not a missing right; whether we may *grant* Fine-Grained Reader is untested.
+**Status on 2026-11-09: the taxonomy and the tag exist; they are NOT attached to the real columns, because
+we could not prove they refuse anyone.** Section 6 has the test and why.
 
 ## 5. Gaps between the matrix and reality, written down
 
@@ -342,3 +335,46 @@ not a missing right; whether we may *grant* Fine-Grained Reader is untested.
   project.
 - **Free text stays unclassified.** We did not scan the reviews for personal data.
 - **No column-level audit.** We could not show who read what.
+
+## 6. The policy-tag test of 2026-11-09, and why the real columns are not tagged
+
+**What exists** (`infra/terraform/governance.tf`, applied): the taxonomy `group7-data-classification`
+(`FINE_GRAINED_ACCESS_CONTROL` active) and one policy tag `pii_contact`. No reader is granted
+(`grant_pii_contact_reader = false`), so on paper nobody can read a column carrying it.
+
+**The test**, on a synthetic table with the same columns as `shipping_details` and three fake rows
+(`tagtest_cp.shipping_details`, no real address; the tag attached to `street_address`, `city`,
+`state`, `zip`, `phone`):
+
+```
+$ bq query "SELECT address_id, country FROM tagtest_cp.shipping_details"   -> 3 rows (untagged columns)
+$ bq query "SELECT phone FROM tagtest_cp.shipping_details"                  -> 3 rows: NOT REFUSED
+$ bq query "SELECT * FROM tagtest_cp.shipping_details"                      -> 3 rows: NOT REFUSED
+$ bq query "UPDATE tagtest_cp.shipping_details SET street_address=NULL, city=NULL, state=NULL,
+            zip=NULL, phone=NULL WHERE address_id IN ('1','2')"             -> Number of affected rows: 2
+```
+
+**Why the read was not refused.** The tag is attached and the policy type is active, but BigQuery refuses a
+tagged column only to identities without `datacatalog.categories.fineGrainedGet`. Asked directly, the project
+says Colin's identity **has** it, at project level (`projects.testIamPermissions`: `datacatalog.categories.fineGrainedGet`,
+`datacatalog.taxonomies.create`, `datacatalog.taxonomies.update`, `bigquery.tables.setCategory` all granted). It comes from
+the project-wide role every student holds in the shared class project: the **same root cause** as the class-wide
+access list of section 5. A tag cannot refuse an identity that a broader, project-level grant already allows, and we
+cannot narrow project-level grants.
+
+**Decision: do not tag the real columns.** Tagging `shipping_details` would take effect for everyone at once, break
+nothing we know of, and **protect nothing**: it would read as a control while refusing nobody in the class. A control
+nobody has seen refuse is the false assurance this file exists to avoid. The proof the course asks for, "enforcement
+verified by being refused", is **not produced**, and this section says so.
+
+**What this showed that is still useful:**
+- The **erasure `UPDATE`** of `docs/runbooks/erasure.md` §4 works on a table whose columns carry the tag
+  (2 rows affected). Not tested under an identity *without* the fine-grained right: we have none to test with.
+- A policy tag **does** work as designed for an identity that lacks the project-level right (another project, a
+  service account we could create, a user outside the class). That is the condition under which ADR-0010 becomes
+  enforceable.
+
+**To remove what exists** (reversible): `terraform destroy -target=google_data_catalog_policy_tag.pii_contact
+-target=google_data_catalog_taxonomy.classification` in `infra/terraform/` (a tag still attached to a column must be
+detached first: `bq update` with the schema without `policyTags`), then `bq rm -r -f -d data-engineering-i2:tagtest_cp`.
+The class-wide access list of `warehouse_group7` is untouched.
