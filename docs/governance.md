@@ -292,7 +292,7 @@ What each role may do **by class**. "Engineer" is a group member.
   the column is not an answer.
 - *pii.contact, as anyone but an Engineer:* a named group member reads it, for a stated reason,
   and records it in the pull request or the ticket. Contact data is never exported out of the
-  dataset (Cristian's condition when he granted write access on 2026-10-30: no exports, no screenshots).
+  dataset.
 - *secret:* there is no route. If a secret is in the warehouse, that is the incident.
 
 ## 4. What the policy tags enforce, and what they do not
@@ -331,7 +331,7 @@ not a missing right; whether we may *grant* Fine-Grained Reader is untested.
 - **Bronze still holds personal data and secrets in its Parquet files.** The legacy export in
   `bronze/legacy_csv/` has `customer` (name, email, phone and the **password in plain text**) and
   `customer_payment` → `payment_details` (**card number, CVV**, expiry), and none of that is in
-  BigQuery (found by scanning the 29 tables, `docs/runbooks/erasure.md` §2). The connector's
+  BigQuery (found by scanning the 27 tables, `docs/runbooks/erasure.md` §2). The connector's
   output in `bronze/postgres/` leaves the secrets out but keeps names, emails and phones. This is the
   `secret` class sitting in the bucket the whole class can read: the most serious line of this file.
   Policy tags apply to BigQuery columns; they do not reach the bucket.
