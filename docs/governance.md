@@ -305,7 +305,15 @@ the five contact columns breaks no model. The audit log did not help: its query 
 entry for the table in 30 days (a job by Cristian on 2026-10-30) and none by query text, so it
 is not evidence that nothing else reads it. The evidence is the code.
 
-**ENFORCEMENT_STATUS: filled in below once the taxonomy is applied (section 6).**
+**Status on 2026-11-09: classified, not enforced.** The design is in ADR-0010: a taxonomy
+`group7-data-classification` with one policy tag `pii_contact` (a display name cannot contain a dot),
+attached to the five columns, with Fine-Grained Reader given to the two group members only. It is
+**not applied**: tagging takes effect immediately for everyone, including the dataset's owner, so
+it waits for his agreement, and it will be added to `infra/terraform/` in its own pull request
+with the proof that a read of `phone` is refused. Until then the five columns have a class and
+no technical protection, which is the honest state of this file. Taxonomies can be created in
+this project (another group has one: `taxonomies list` works), so the obstacle is a decision,
+not a missing right; whether we may *grant* Fine-Grained Reader is untested.
 
 ## 5. Gaps between the matrix and reality, written down
 
