@@ -41,7 +41,7 @@ flowchart LR
   native --> stg
   gold --> bi["Analysts / BI"]
   gold --> ml["ML team"]
-  air["Airflow DAG marketplace_daily<br/>daily, retries, failure alert"] -->|"runs the dbt image<br/>date tag, never latest"| DBT
+  air["Airflow DAG marketplace_daily<br/>daily, retries, failure alert (a log line today)"] -->|"runs the dbt image<br/>date tag, never latest"| DBT
   tf["Terraform<br/>state in a versioned GCS bucket"] -.->|"declares"| Lake
   tf -.->|"declares"| WH
   tf -.->|"declares"| DBT
@@ -54,7 +54,7 @@ Technologies are chosen in [ADR-0001](adr/0001-target-architecture.md).
 
 | Layer | What lands here | What it guarantees | Who reads it |
 |---|---|---|---|
-| Bronze | Extracts exactly as delivered, duplicates included, every column as text, in `gs://data-engineering-i2-group7/bronze/` ([dictionary](data-dictionary.md)); secret columns dropped by the connector | Nothing that arrived is lost, and it is never modified | The platform's own jobs only |
+| Bronze | Extracts exactly as delivered, duplicates included, every column as text, in `gs://data-engineering-i2-group7/bronze/` ([dictionary](data-dictionary.md)); secret columns dropped by the connector, except in the legacy export (`bronze/legacy_csv/`), which still holds them (see [governance](governance.md)) | Nothing that arrived is lost, and it is never modified | The platform's own jobs only |
 | Warehouse | Native BigQuery copies of bronze, the base table `fct_order_lines` (partitioned by month, clustered by product) and the materialised view `mv_daily_demand` | One cost model: on demand, capped at 50 MiB billed per query ([ADR-0004](adr/0004-warehouse-pricing.md)) | The dbt job, and us |
 | Silver (dbt staging and intermediate views) | One row per real order (the twin rule `order_id <= 111322`), typed columns, one fix per named defect, passwords and card data absent | One agreed version of each fact | Data engineers |
 | Gold (dbt tables) | Tables that answer a named question, e.g. `fct_daily_demand` (product × delivery country × day) | Ready to use without further cleaning; the grain is tested ([acceptance criteria](acceptance-criteria.md)) | Analysts, BI, ML team |
