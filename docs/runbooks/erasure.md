@@ -25,15 +25,25 @@ runbook that quotes the identifier it erased would keep it.
 
 ## 2. Where does the identifier live?
 
-Found by scanning every table of `bronze/legacy_csv/` (113 MB, 29 tables) for the
-identifier, then following the keys (`payment_id`, `address_id`, `review_id`):
+Found by scanning for the identifier every table of `bronze/legacy_csv/` (110 MB, 27
+tables), `bronze/postgres/` (84 MB, 9 tables, **two files each**: two extraction runs),
+`bronze/extractor/orders`, `bronze/clickstream/` and `bronze/_dlq/`, then following the keys
+(`payment_id`, `address_id`, `review_id`).
 
-| Layer | Table / object | Holds | Class (data dictionary) | Action |
+Classes: the emoji of the data dictionary, with in brackets the class names of
+[`docs/governance.md`](../governance.md): 🔴 [secret], 🟠 [pii.contact] (free text such as
+`review.r_desc` is [unclassified]), 🟡 [pii.pseudonymous].
+
+| Layer | Table / object | Holds | Class | Action |
 |---|---|---|---|---|
-| Bronze, GCS | `customer` | first name, last name, email, phone, **password in plain text** | 🟠 + 🔴 | delete the row |
-| Bronze, GCS | `customer_payment` → `payment_details` | link to a saved card: **card number, CVV, expiry** | 🔴 | delete both rows |
-| Bronze, GCS | `buyer`, `customer_shipping`, `orders`, `review` (+ `bronze/extractor/orders`) | the id, as buyer / owner | 🟡 | token (orders, review), delete (buyer) |
-| Bronze, GCS | `shipping_details` (via `customer_shipping`) | street, city, zip, phone | 🟠 | blank the personal columns, keep `country` |
+| Bronze, GCS | `customer` | first name, last name, email, phone, **password in plain text** | 🟠 [pii.contact] + 🔴 [secret] | delete the row |
+| Bronze, GCS | `customer_payment` → `payment_details` | link to a saved card: **card number, CVV, expiry** | 🔴 [secret] | delete both rows |
+| Bronze, GCS | `buyer`, `customer_shipping`, `orders`, `review` (+ `bronze/extractor/orders`) | the id, as buyer / owner | 🟡 [pii.pseudonymous] | token (orders, review), delete (buyer) |
+| Bronze, GCS | `shipping_details` (via `customer_shipping`) | street, city, zip, phone | 🟠 [pii.contact] | blank the personal columns, keep `country` |
+| Bronze, GCS | `bronze/postgres/customer` (2 files) | first name, last name, email, phone (the connector drops the password) | 🟠 [pii.contact] | delete the row in **each** file |
+| Bronze, GCS | `bronze/postgres/customer_shipping`, `orders`, `review` (2 files each) | the id: 2, 6 and 3 rows per file | 🟡 [pii.pseudonymous] | token, as in the legacy files |
+| Bronze, GCS | `bronze/postgres/shipping_details` (via `customer_shipping`, 2 files) | street, city, zip, phone | 🟠 [pii.contact] | blank the personal columns in each file |
+| Bronze, GCS | `bronze/clickstream/` (335 events), `bronze/_dlq/` (3 rejected events) | `buyer_id` and `session_id` on every event; the DLQ keeps the raw rejected event | 🟡 [pii.pseudonymous] | scanned: **no match for this identifier**. Another person may match: scan before answering |
 | Warehouse | `warehouse_group7.orders`, `review`, `customer_shipping`, `shipping_details` | same as above (the legacy tables landed as text) | 🟡 / 🟠 | same as the bronze row |
 | Warehouse | `warehouse_group7.fct_order_lines`, `order_lines_pc`, `mv_daily_demand` | **no buyer id** (order, product, country, amounts) | — | nothing to erase; they must not change |
 | dbt | `dbt_airflow.fct_order_items` | `buyer_id` | 🟡 | rebuilt by `dbt build` after the sources are fixed |
@@ -43,7 +53,9 @@ identifier, then following the keys (`payment_id`, `address_id`, `review_id`):
 
 `customer` and `customer_payment` are **only in bronze files**, not in BigQuery: erasing
 only the warehouse leaves the passwords and the card link untouched. This is the most
-important line of the table.
+important line of the table. `bronze/postgres/customer` holds the same people (names,
+emails, phones) **twice**, once per extraction run: a request processed on the warehouse
+alone, or on `legacy_csv/` alone, leaves them in place.
 
 ## 3. Rehearse on a copy
 
@@ -154,15 +166,17 @@ revenue; detaching the person does not.
    read the job history (a governance point, not a command).
 6. **Bronze was not erased, only rehearsed.** On a local copy of `customer.parquet`:
    130,766 rows → 130,765, same schema, 10,157,171 → 10,157,136 bytes, identifier absent.
-   The local copies were deleted afterwards (they held plain-text passwords).
+   The local copies were deleted afterwards (they held plain-text passwords). Every
+   `bronze/postgres/` table exists twice (two runs), so each rewrite is done in both files.
 7. **Not checked:** other datasets of the project that may hold copies (for example
-   `bronze_pietri`), Airflow task logs beyond `alerts.log`, backups outside Google.
+   `bronze_pietri`), Airflow task logs beyond `alerts.log`, backups outside Google, and the clickstream beyond the one identifier of the drill
+   (it carries `buyer_id` and `session_id`; 335 events and 3 rejected events were scanned).
    Each is a place to look before telling the person "erased".
 
 ### Cost of the drill
 
 Copies free; each DML ≥ 10 MiB; three full dbt builds ≈ 2.2 GiB billed; the bucket scan
-was a download (113 MB). Under $0.02 in all.
+was a download (110 MB of legacy files, then 85 MB of `postgres/`, clickstream and DLQ). Under $0.02 in all.
 
 ## 7. Cleaning up the rehearsal
 
