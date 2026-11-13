@@ -44,6 +44,11 @@ the europe-west1 rate on the pricing page, which is usually a little higher.
 - **On demand, today:** 160 queries × ~15 MiB billed ≈ 2.4 GiB a day ≈
   **0.07 TiB a month**, inside the free TiB: **$0**. Even with every query
   untuned and billed 20 MiB: 0.1 TiB, still $0.
+- **Measured since:** over the 30 days to 2026-11-06 the two of us were billed
+  **7.24 GiB = 0.007 TiB** (see `docs/adr/0009-cost-attribution.md` and
+  `docs/costs.md`), about a tenth of the estimate above. The estimate assumed
+  160 queries a day at ~15 MiB and was a deliberately high guess; the decision
+  does not move, the volume is far inside the free TiB either way.
 - **Capacity, 50 slots 24/7:** 50 × $0.04 × 730 h = **$1,460 a month**.
   Crossover with on demand: 1 + 1,460 / 7.50 ≈ **196 TiB a month**.
 - **Capacity, autoscaling from 0:** 160 uses × 1 min × 50 slots ≈ 133
