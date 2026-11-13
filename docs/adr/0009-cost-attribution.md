@@ -15,7 +15,7 @@ except the dbt line, measured on 2026-11-05.
 | What | Value | Source |
 |---|---|---|
 | Bronze storage and operations | ≈ **$0.003 a month** | `docs/costs.md` L02 |
-| BigQuery on demand, expected | 0.07 TiB billed a month, inside the free TiB: **$0** | ADR-0004 |
+| BigQuery on demand | estimate 0.07 TiB a month (ADR-0004); measured **0.007 TiB** over 30 days to 2026-11-06. Inside the free TiB either way: **$0** | ADR-0004, `INFORMATION_SCHEMA.JOBS_BY_USER` |
 | One full `dbt build` (61 models and tests) | **761 MiB billed** for 185 MiB processed, 62 jobs. A nightly build is 22 GiB a month, 0.02 TiB: $0 | `INFORMATION_SCHEMA.JOBS_BY_USER`, build of 2026-11-05 16:38 UTC |
 | Clickstream consumer flushing at every idle poll (the L03 bug) | up to 2.6 M writes a month: **up to $13** | `docs/costs.md` L03 |
 | The same with `BATCH` rows or `MAX_WAIT` = 60 s | at most 43,200 writes: **at most $0.22** | `docs/costs.md` L03 |
