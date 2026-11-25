@@ -59,6 +59,12 @@ create, so the matrix is what we **would** grant.
   `projectWriters` stay on the dataset's access list, the class can still read every
   *untagged* column, including `buyer_id`. This ADR narrows one thing; the larger gap
   (the class-wide access list) is named, not closed.
+- **What the test of 2026-11-09 changed (`docs/governance.md` §6):** the policy tag is created and attaches, but it **did not refuse a read** by
+  a group member, because the project-level role every student holds already carries
+  `datacatalog.categories.fineGrainedGet`. So in this project the decision is *designed and exercised*, not
+  *enforced*: it protects against an identity outside that role, and we have none to prove it with. We kept it as the
+  decision (the alternatives are worse here) and did not tag the real columns, so as not to show a control that
+  refuses nobody.
 - **To watch:** tagging takes effect immediately for everyone, including us. A `SELECT *` on
   `shipping_details` now fails for anyone without the grant. Nothing in our code does that
   today (checked), but a tired person at 23:00 will, and the error will look like an outage.
